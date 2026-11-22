@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chess2B2T · 国际象棋与 Half Chess 工具箱</title>
-<meta name="description" content="轻量、离线的棋类工具：标准国际象棋与 Half Chess（4×8）走子，导入导出 PGN，查看编辑 FEN，逐步复盘棋谱。">
+<title>Chess2B2T · 国际象棋 / Half Chess / Chaturaji 工具箱</title>
+<meta name="description" content="轻量、离线的棋类工具：标准国际象棋、Half Chess（4×8）与 Chaturaji（四色），导入导出 PGN，查看编辑 FEN，逐步复盘棋谱。">
 <meta name="theme-color" content="#0e1014">
 <link rel="icon" href="img/wk.png">
 <link rel="stylesheet" href="css/style.css">
@@ -18,7 +18,7 @@
       <span class="brand-mark"><img src="img/wk.png" alt=""></span>
       <span class="brand-text">
         <strong>Chess<em>2B2T</em></strong>
-        <small>国际象棋 · Half Chess</small>
+        <small>国际象棋 · Half · Chaturaji</small>
       </span>
     </div>
 
@@ -38,6 +38,8 @@
 
     <!-- 棋盘区 -->
     <section class="board-col" id="boardCol" data-variant="standard">
+
+      <div class="ch-seats" id="chSeats" hidden></div>
 
       <div class="seat" id="seatTop">
         <span class="turn-dot" id="dotTop"></span>
@@ -94,6 +96,9 @@
               <option value="700">2×</option>
             </select>
           </label>
+          <button class="icon-btn" id="btnRotate" type="button" title="旋转棋盘 90°" aria-label="旋转棋盘 90°">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3"/><path d="M17.5 3.4v3.6H14"/><path d="M19.5 12a7.5 7.5 0 0 1-12.8 5.3"/><path d="M6.5 20.6v-3.6H10"/></svg>
+          </button>
           <button class="icon-btn" id="btnFlip" type="button" title="翻转棋盘" aria-label="翻转棋盘">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h11l-3-3M20 16H9l3 3"/><path d="M15 4.5V9M9 15v4.5"/></svg>
           </button>
@@ -163,14 +168,15 @@
               <h2>规则模式</h2>
               <span class="mode-tag" id="modeTag">8×8</span>
             </div>
-            <div class="seg" id="variantSwitch" role="group" aria-label="规则模式">
+            <div class="seg seg-3" id="variantSwitch" role="group" aria-label="规则模式">
               <button class="seg-btn is-active" data-variant="standard" type="button">标准 8×8</button>
-              <button class="seg-btn" data-variant="half" type="button">Half Chess 4×8</button>
+              <button class="seg-btn" data-variant="half" type="button">Half 4×8</button>
+              <button class="seg-btn" data-variant="chaturaji" type="button">Chaturaji</button>
             </div>
-            <p class="hint">切换模式会开始一局新棋；导入含 FEN 的棋谱时，会按棋盘宽度自动识别模式。</p>
+            <p class="hint">切换模式会开始一局新棋；导入含 FEN 或 Variant 标签的棋谱时，会自动识别模式。</p>
           </div>
 
-          <div class="block">
+          <div class="block" id="blockLayouts">
             <div class="block-head">
               <h2>初始底线</h2>
               <button class="mini-btn" id="btnRandomLayout" type="button">随机</button>
@@ -180,7 +186,7 @@
             <button class="btn btn-primary btn-wide" id="btnApplyLayout" type="button">按此局面开局</button>
           </div>
 
-          <div class="block">
+          <div class="block" id="rulesHalf">
             <div class="block-head"><h2>Half Chess 规则</h2></div>
             <ul class="rule-list">
               <li><b>棋盘</b> 4 列 × 8 行（a–d，1–8），右下角 d1 为白格。</li>
@@ -189,6 +195,21 @@
               <li><b>易位</b> 王到 a 列记 <code>O-O-O</code>，到 d 列记 <code>O-O</code>，车移到 b 或 c 列；王车未动、中间无子、路径不受攻击等前提同国际象棋。</li>
               <li><b>升变</b> 只能升为初始局面中除王、兵外存在的棋子，通常为车、象、马。</li>
               <li><b>记录</b> 初始局面写入 PGN 的 <code>FEN</code> 标签，并标记 <code>[Variant "Half Chess"]</code>。</li>
+            </ul>
+          </div>
+
+          <div class="block" id="rulesChaturaji" hidden>
+            <div class="block-head"><h2>Chaturaji 规则</h2></div>
+            <ul class="rule-list">
+              <li><b>棋盘</b> 标准 8×8，四色各占一边：红下、蓝左、黄上、绿右；行棋顺序为红 → 蓝 → 黄 → 绿。红兵向北、蓝兵向东、黄兵向南、绿兵向西。</li>
+              <li><b>布阵</b> 红：a1 船、b1 马、c1 象、d1 王，兵 a2–d2；蓝：a8 船、a7 马、a6 象、a5 王，兵 b5–b8；黄：h8 船、g8 马、f8 象、e8 王，兵 e7–h7；绿：h1 船、h2 马、h3 象、h4 王，兵 g1–g4。</li>
+              <li><b>棋子</b> 每方一王、一船、一象、一马、四兵。王走一格；船走直线（同车）；象走斜线（同现代象）；马走日。</li>
+              <li><b>兵</b> 只前进一格，斜吃；没有首步双步、吃过路兵，也没有易位。</li>
+              <li><b>吃王</b> 没有将军限制，也不判将死，王可被直接吃掉，甚至可以主动走入被攻击格。王被吃后该方出局，余子留在棋盘上变成灰色死子：不能移动，可被吃但不得分。</li>
+              <li><b>计分</b> 吃活子：兵 1、马 3、王 3、象 5、船 5；一着同时将两个王 +1，同时将三个王 +5。</li>
+              <li><b>升变</b> 兵到达自己前进方向对面的边线（红第 8 行、蓝 h 列、黄第 1 行、绿 a 列），自动升为船。</li>
+              <li><b>结束</b> 三个王被吃、只剩一方有王时结束，分数最高者获胜；同分则并列。</li>
+              <li><b>记录</b> 使用自定义四色 FEN（每格两个字符，如 <code>rK</code>），并标记 <code>[Variant "Chaturaji"]</code>。</li>
             </ul>
           </div>
         </section>
@@ -284,6 +305,7 @@
 
 <script src="vendor/chess.js"></script>
 <script src="js/halfchess.js"></script>
+<script src="js/chaturaji.js"></script>
 <script src="js/pgn.js"></script>
 <script src="js/app.js"></script>
 </body>

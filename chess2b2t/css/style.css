@@ -318,6 +318,42 @@ textarea.code-area {
   padding: 4px 4px;
   min-height: 30px;
 }
+
+/* Chaturaji 四色座位 / 得分 */
+.ch-seats {
+  width: var(--col-w);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.ch-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  font-size: 11.5px;
+  transition: border-color 0.15s, background 0.15s, opacity 0.15s;
+}
+.ch-chip.is-active { border-color: var(--accent); background: var(--accent-soft); }
+.ch-chip.is-out { opacity: 0.45; }
+.ch-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.ch-dot.ch-r { background: #d9534f; }
+.ch-dot.ch-y { background: #d9b64a; }
+.ch-dot.ch-g { background: #4fa86b; }
+.ch-dot.ch-b { background: #4f7fd9; }
+.ch-name { font-weight: 600; white-space: nowrap; }
+.ch-score {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
 .turn-dot {
   width: 9px;
   height: 9px;
@@ -460,6 +496,7 @@ textarea.code-area {
 }
 .sq.sel .piece { transform: scale(1.07); }
 .sq.dragging .piece { opacity: 0.32; }
+.sq.dead .piece { filter: grayscale(0.85) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); opacity: 0.5; }
 .sq.enter .piece { animation: enter 0.18s ease-out; }
 @keyframes enter {
   from { transform: translateY(-8%) scale(0.96); opacity: 0.7; }
@@ -701,6 +738,15 @@ textarea.code-area {
 }
 .move-row:hover { background: rgba(255, 255, 255, 0.03); }
 [data-theme="light"] .move-row:hover { background: rgba(0, 0, 0, 0.03); }
+.moves.is-four .move-row { grid-template-columns: 30px repeat(4, 1fr); }
+.mv.ch-r:not(.is-current) { color: #e08a86; }
+.mv.ch-y:not(.is-current) { color: #dcc06a; }
+.mv.ch-g:not(.is-current) { color: #7fc294; }
+.mv.ch-b:not(.is-current) { color: #8aa9e6; }
+[data-theme="light"] .mv.ch-r:not(.is-current) { color: #b23b36; }
+[data-theme="light"] .mv.ch-y:not(.is-current) { color: #8a6a12; }
+[data-theme="light"] .mv.ch-g:not(.is-current) { color: #2f7a4a; }
+[data-theme="light"] .mv.ch-b:not(.is-current) { color: #2e5aa8; }
 
 .move-row .num {
   font-family: var(--mono);
@@ -849,6 +895,7 @@ textarea.code-area {
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+.seg-3 { grid-template-columns: repeat(3, 1fr); }
 .seg-btn {
   padding: 9px 6px;
   border-radius: 8px;
@@ -1020,6 +1067,7 @@ textarea.code-area {
   .file-labels { left: 16px; height: 16px; font-size: 9px; }
   .status { padding: 8px 10px; font-size: 11.5px; }
   .status-sub { display: none; }
+  .ch-seats { grid-template-columns: repeat(2, 1fr); }
   .panel { border-radius: 14px; }
   .tab-body { padding: 13px; }
   .promo-options button { width: 48px; height: 60px; }

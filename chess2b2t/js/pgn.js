@@ -8,6 +8,8 @@
 
   var START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   var HALF_START_FEN = 'rbkn/pppp/4/4/4/4/PPPP/RBKN w Qq - 0 1';
+  var CHATURAJI_START_FEN =
+    'bRbP2yKyByNyR/bNbP2yPyPyPyP/bBbP6/bKbP6/6gPgK/6gPgB/rPrPrPrP2gPgN/rRrNrBrK2gPgR r - - 0 1';
 
   var HEADER_ORDER = [
     'Event', 'Site', 'Date', 'Round', 'White', 'Black', 'Result', 'Variant',
@@ -58,7 +60,8 @@
     if (!s || /\n/.test(s)) return false;
     var parts = s.split(/\s+/);
     if (parts.length < 4) return false;
-    return /^[rnbqkpRNBQKP1-8]+$/.test(parts[0].split('/')[0]) && /^[wb]$/.test(parts[1]);
+    if (parts[0].indexOf('/') === -1) return false;
+    return /^[A-Za-z0-9\/]+$/.test(parts[0]) && /^[a-zA-Z]$/.test(parts[1]);
   }
 
   function readHeaders(lines) {
@@ -168,13 +171,28 @@
     return /half|chess\s*\/?\s*2|chess2|4\s*[x×]\s*8/i.test(String(value || ''));
   }
 
+  function isChaturajiVariant(value) {
+    return /chaturaji|four.?kings|4.?player|四色|四王/i.test(String(value || ''));
+  }
+
+  function isChaturajiFen(fen) {
+    var parts = String(fen || '').trim().split(/\s+/);
+    var rows = (parts[0] || '').split('/');
+    if (rows.length !== 8) return false;
+    var turn = parts[1] || '';
+    if (turn === 'r' || turn === 'y' || turn === 'g') return /^[rygb1-8]/.test(rows[0]);
+    if (turn === 'b') return /^[rygb][KQRBNP]/.test(rows[0]);
+    return false;
+  }
+
   /* 解析单局 PGN */
   function parseGame(block, ChessCtor, index) {
     var head = readHeaders(normalize(block).split('\n'));
     var headers = head.headers;
     var warnings = [];
     var error = null;
-    var startFen = isHalfVariant(headers.Variant) ? HALF_START_FEN : START_FEN;
+    var startFen = isChaturajiVariant(headers.Variant) ? CHATURAJI_START_FEN :
+      isHalfVariant(headers.Variant) ? HALF_START_FEN : START_FEN;
 
     if (headers.FEN) {
       try {
@@ -332,25 +350,44 @@
     });
 
     var body = [];
-    var whiteToMove = turnOf(startFen) !== 'b';
-    var moveNo = moveNumberOf(startFen);
-    var first = true;
+    var chaturaji = isChaturajiFen(startFen);
 
-    plies.forEach(function (ply) {
-      var text;
-      if (whiteToMove) {
-        text = moveNo + '. ' + ply.san;
-      } else if (first) {
-        text = moveNo + '... ' + ply.san;
-      } else {
-        text = ply.san;
-      }
-      body.push(text);
-      if (ply.comment) body.push('{' + String(ply.comment).replace(/[{}]/g, function (c) { return c === '{' ? '(' : ')'; }) + '}');
-      if (!whiteToMove) moveNo++;
-      whiteToMove = !whiteToMove;
-      first = false;
-    });
+    if (chaturaji) {
+      var order = ['r', 'y', 'g', 'b'];
+      var startColor = String(startFen).split(' ')[1] || 'r';
+      var startIdx = order.indexOf(startColor);
+      if (startIdx < 0) startIdx = 0;
+      var roundNo = moveNumberOf(startFen);
+      plies.forEach(function (ply, i) {
+        var slot = (startIdx + i) % 4;
+        if (slot === 0) body.push(roundNo + '.');
+        body.push(ply.san);
+        if (ply.comment) {
+          body.push('{' + String(ply.comment).replace(/[{}]/g, function (c) { return c === '{' ? '(' : ')'; }) + '}');
+        }
+        if (slot === 3) roundNo++;
+      });
+    } else {
+      var whiteToMove = turnOf(startFen) !== 'b';
+      var moveNo = moveNumberOf(startFen);
+      var first = true;
+
+      plies.forEach(function (ply) {
+        var text;
+        if (whiteToMove) {
+          text = moveNo + '. ' + ply.san;
+        } else if (first) {
+          text = moveNo + '... ' + ply.san;
+        } else {
+          text = ply.san;
+        }
+        body.push(text);
+        if (ply.comment) body.push('{' + String(ply.comment).replace(/[{}]/g, function (c) { return c === '{' ? '(' : ')'; }) + '}');
+        if (!whiteToMove) moveNo++;
+        whiteToMove = !whiteToMove;
+        first = false;
+      });
+    }
     body.push(h.Result);
 
     var wrapped = [];
@@ -382,7 +419,10 @@
   global.ChessPGN = {
     START_FEN: START_FEN,
     HALF_START_FEN: HALF_START_FEN,
+    CHATURAJI_START_FEN: CHATURAJI_START_FEN,
     isHalfVariant: isHalfVariant,
+    isChaturajiVariant: isChaturajiVariant,
+    isChaturajiFen: isChaturajiFen,
     splitGames: splitGames,
     parse: parse,
     build: build,

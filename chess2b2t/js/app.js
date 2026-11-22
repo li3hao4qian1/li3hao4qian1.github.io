@@ -6,15 +6,17 @@
 
   var ChessCtor = window.Chess;
   var HalfCtor = window.HalfChess;
+  var ChatCtor = window.Chaturaji;
   var P = window.ChessPGN;
 
-  if (!ChessCtor || !HalfCtor || !P) {
-    document.body.innerHTML = '<p style="padding:40px;font:14px system-ui">棋规引擎加载失败，请确认 vendor/chess.js 与 js/halfchess.js 存在。</p>';
+  if (!ChessCtor || !HalfCtor || !ChatCtor || !P) {
+    document.body.innerHTML = '<p style="padding:40px;font:14px system-ui">棋规引擎加载失败，请确认 vendor/chess.js、js/halfchess.js 与 js/chaturaji.js 存在。</p>';
     return;
   }
 
   var START_FEN = P.START_FEN;
   var HALF_FEN = P.HALF_START_FEN;
+  var CHJ_FEN = P.CHATURAJI_START_FEN;
   var FILES8 = 'abcdefgh';
   var FILES4 = 'abcd';
   var PROMO_TYPES = [
@@ -55,7 +57,7 @@
     variant: 'standard',
     halfLayout: 'RBKN',
     pendingLayout: 'RBKN',
-    flipped: false,
+    rotation: 0,
     selected: null,
     targets: [],
     promo: null,
@@ -141,6 +143,11 @@
     el.layoutList = $('layoutList');
     el.btnLoadSample = $('btnLoadSample');
     el.btnLoadStartPos = $('btnLoadStartPos');
+    el.btnRotate = $('btnRotate');
+    el.chSeats = $('chSeats');
+    el.blockLayouts = $('blockLayouts');
+    el.rulesHalf = $('rulesHalf');
+    el.rulesChaturaji = $('rulesChaturaji');
   }
 
   function emptyHeaders() {
@@ -158,7 +165,10 @@
   /* ------------------------------------------------------------------------
      变种与局面访问
      ------------------------------------------------------------------------ */
+  function isChaturajiFen(fen) { return ChatCtor.looksLikeFen(fen); }
+
   function fenWidth(fen) {
+    if (isChaturajiFen(fen)) return 8;
     var first = String(fen || '').trim().split(/\s+/)[0].split('/')[0] || '';
     var width = 0;
     for (var i = 0; i < first.length; i++) {
@@ -168,13 +178,26 @@
     return width;
   }
 
-  function isHalfFen(fen) { return fenWidth(fen) === 4; }
+  function isHalfFen(fen) { return !isChaturajiFen(fen) && fenWidth(fen) === 4; }
 
   function makeEngine(fen) {
+    if (isChaturajiFen(fen)) return new ChatCtor(fen);
     return isHalfFen(fen) ? new HalfCtor(fen) : new ChessCtor(fen);
   }
 
   function files() { return S.variant === 'half' ? FILES4 : FILES8; }
+
+  function pieceSrc(piece) {
+    if (!piece) return '';
+    if (S.variant === 'chaturaji') return 'img/4' + piece.color + piece.type + '.png';
+    return 'img/' + piece.color + piece.type + '.png';
+  }
+
+  function colorName(color) {
+    if (color === 'w') return '白方';
+    if (color === 'b' && S.variant !== 'chaturaji') return '黑方';
+    return ChatCtor.colorName(color);
+  }
 
   function viewer() {
     if (cache.cursor === S.cursor && cache.chess) return cache.chess;
@@ -192,9 +215,17 @@
     cache.chess = null;
   }
 
-  function isPromotion(piece, to) {
-    if (!piece || piece.type !== 'p') return false;
-    return piece.color === 'w' ? to.charAt(1) === '8' : to.charAt(1) === '1';
+  function promotionOptions(chess, from, to) {
+    var moves;
+    try { moves = chess.moves({ square: from, verbose: true }); } catch (e) { return []; }
+    var seen = {};
+    var out = [];
+    moves.forEach(function (m) {
+      if (m.to !== to || !m.promotion || seen[m.promotion]) return;
+      seen[m.promotion] = true;
+      out.push(m.promotion);
+    });
+    return out;
   }
 
   function targetList(chess, square) {
@@ -242,14 +273,41 @@
     lastCursorRendered = S.cursor;
   }
 
-  function boardOrder() {
-    var list = [];
+  function boardView() {
     var cols = files();
-    for (var r = 7; r >= 0; r--) {
-      for (var f = 0; f < cols.length; f++) list.push(cols[f] + (r + 1));
+    var rot = ((S.rotation % 360) + 360) % 360;
+    var squares = [];
+    var left = [];
+    var bottom = [];
+    var viewCols = cols.length;
+    var viewRows = 8;
+
+    if (rot === 90 || rot === 270) {
+      viewCols = 8;
+      viewRows = cols.length;
+      for (var y = 0; y < viewRows; y++) {
+        for (var x = 0; x < viewCols; x++) {
+          var f90 = rot === 90 ? y : cols.length - 1 - y;
+          var r90 = rot === 90 ? x : 7 - x;
+          squares.push(cols.charAt(f90) + (r90 + 1));
+        }
+      }
+      left = cols.split('');
+      if (rot === 270) left.reverse();
+      bottom = rot === 90 ? ['1', '2', '3', '4', '5', '6', '7', '8'] : ['8', '7', '6', '5', '4', '3', '2', '1'];
+    } else {
+      for (var y2 = 0; y2 < 8; y2++) {
+        for (var x2 = 0; x2 < viewCols; x2++) {
+          var f = rot === 0 ? x2 : cols.length - 1 - x2;
+          var r = rot === 0 ? 7 - y2 : y2;
+          squares.push(cols.charAt(f) + (r + 1));
+        }
+      }
+      left = rot === 0 ? ['8', '7', '6', '5', '4', '3', '2', '1'] : ['1', '2', '3', '4', '5', '6', '7', '8'];
+      bottom = rot === 0 ? cols.split('') : cols.split('').reverse();
     }
-    if (S.flipped) list.reverse();
-    return list;
+
+    return { cols: viewCols, rows: viewRows, squares: squares, left: left, bottom: bottom };
   }
 
   function renderBoard(chess) {
@@ -263,15 +321,16 @@
       S.targets.forEach(function (t) { targets[t.square] = t; });
     }
 
-    el.board.style.gridTemplateColumns = 'repeat(' + cols.length + ', 1fr)';
-    el.board.style.gridTemplateRows = 'repeat(8, 1fr)';
-    el.board.style.aspectRatio = cols.length + ' / 8';
+    var view = boardView();
+    var aliveColors = (S.variant === 'chaturaji' && chess.alive) ? chess.alive() : null;
+    el.board.style.gridTemplateColumns = 'repeat(' + view.cols + ', 1fr)';
+    el.board.style.gridTemplateRows = 'repeat(' + view.rows + ', 1fr)';
+    el.board.style.aspectRatio = view.cols + ' / ' + view.rows;
 
     var html = '';
-    var order = boardOrder();
 
-    for (var i = 0; i < order.length; i++) {
-      var sq = order[i];
+    for (var i = 0; i < view.squares.length; i++) {
+      var sq = view.squares[i];
       var file = cols.indexOf(sq.charAt(0));
       var rank = parseInt(sq.charAt(1), 10) - 1;
       var dark = (file + rank) % 2 === 0;
@@ -287,27 +346,36 @@
       if (S.selected === sq) cls.push('sel');
       if (last && (last.from === sq || last.to === sq)) cls.push('last');
       if (kingSq === sq) cls.push('check');
+      if (aliveColors && piece && aliveColors.indexOf(piece.color) === -1) cls.push('dead');
       if (animateNext && last && last.to === sq) cls.push('enter');
 
       if (kingSq === sq) inner += '<span class="check-glow"></span>';
       if (piece) {
-        inner += '<img class="piece" src="img/' + piece.color + piece.type + '.png" alt="" draggable="false">';
+        inner += '<img class="piece" src="' + pieceSrc(piece) + '" alt="" draggable="false">';
       }
 
       html += '<div class="' + cls.join(' ') + '" data-sq="' + sq + '">' + inner + '</div>';
     }
     el.board.innerHTML = html;
 
-    var fileList = cols.split('');
-    if (S.flipped) fileList.reverse();
-    var ranks = S.flipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
-    el.fileLabels.innerHTML = fileList.map(function (f) { return '<span>' + f + '</span>'; }).join('');
-    el.rankLabels.innerHTML = ranks.map(function (r) { return '<span>' + r + '</span>'; }).join('');
+    el.fileLabels.innerHTML = view.bottom.map(function (f) { return '<span>' + f + '</span>'; }).join('');
+    el.rankLabels.innerHTML = view.left.map(function (r) { return '<span>' + r + '</span>'; }).join('');
   }
 
   function renderSeats(chess) {
-    var topColor = S.flipped ? 'w' : 'b';
-    var bottomColor = S.flipped ? 'b' : 'w';
+    var chj = S.variant === 'chaturaji';
+    if (el.chSeats) el.chSeats.hidden = !chj;
+    el.seatTop.hidden = chj;
+    el.seatBottom.hidden = chj;
+
+    if (chj) {
+      renderChSeats(chess);
+      return;
+    }
+
+    var flipped = S.rotation === 180;
+    var topColor = flipped ? 'w' : 'b';
+    var bottomColor = flipped ? 'b' : 'w';
     var white = S.headers.White || '白方';
     var black = S.headers.Black || '黑方';
 
@@ -328,6 +396,23 @@
     el.dotBottom.classList.toggle('is-active', turn === bottomColor);
   }
 
+  function renderChSeats(chess) {
+    var turn = chess.turn();
+    var alive = chess.alive ? chess.alive() : [];
+    var scores = chess.scores || {};
+    var html = ChatCtor.COLORS.map(function (color) {
+      var out = alive.indexOf(color) === -1;
+      var active = color === turn && !out;
+      return '<div class="ch-chip' + (active ? ' is-active' : '') + (out ? ' is-out' : '') +
+        '" data-color="' + color + '">' +
+        '<span class="ch-dot ch-' + color + '"></span>' +
+        '<span class="ch-name">' + ChatCtor.colorName(color) + '</span>' +
+        '<span class="ch-score">' + (scores[color] || 0) + ' 分' + (out ? ' · 出局' : '') + '</span>' +
+        '</div>';
+    }).join('');
+    el.chSeats.innerHTML = html;
+  }
+
   function seatSub(color, hasName, elo) {
     var parts = [];
     if (hasName) parts.push(color === 'w' ? '白方' : '黑方');
@@ -339,6 +424,27 @@
     var main = '';
     var sub = '';
     var over = false;
+
+    if (S.variant === 'chaturaji') {
+      if (chess.game_over && chess.game_over()) {
+        var winner = chess.winner ? chess.winner() : null;
+        main = winner ? colorName(winner) + '以最高分获胜' : '对局结束 · 同分并列';
+        sub = 'Chaturaji · 四色 · 三王被吃';
+        over = true;
+      } else {
+        main = '轮到' + colorName(chess.turn());
+        var chParts = chess.fen().split(' ');
+        sub = 'Chaturaji · 第 ' + chParts[5] + ' 回合';
+      }
+      if (S.cursor < S.plies.length) {
+        sub = '回放 第 ' + S.cursor + ' / ' + S.plies.length + ' 着 · ' + sub;
+      }
+      el.statusMain.textContent = main;
+      el.statusSub.textContent = sub;
+      el.status.classList.toggle('is-over', over);
+      return;
+    }
+
     var turn = chess.turn() === 'w' ? '白方' : '黑方';
 
     if (chess.in_checkmate()) {
@@ -382,10 +488,16 @@
   function renderMoves() {
     var count = S.plies.length;
     el.moveCount.textContent = count ? count + ' 着' : '0 着';
+    el.movesList.classList.toggle('is-four', S.variant === 'chaturaji');
 
     if (!count) {
       el.movesList.innerHTML = '<p class="empty">棋盘上走子，或从「导入」粘贴 PGN。</p>';
       el.moveComment.hidden = true;
+      return;
+    }
+
+    if (S.variant === 'chaturaji') {
+      renderChMoves();
       return;
     }
 
@@ -419,7 +531,7 @@
 
     var current = el.movesList.querySelector('.mv.is-current');
     if (current && S.cursor !== lastCursorRendered) {
-      current.scrollIntoView({ block: 'nearest' });
+      scrollMovesTo(current);
     }
 
     var comment = S.cursor > 0 ? S.plies[S.cursor - 1].comment : '';
@@ -430,6 +542,64 @@
       if (!en) return '<span class="mv is-blank"></span>';
       var cls = 'mv' + (en.ply === S.cursor - 1 ? ' is-current' : '');
       return '<button type="button" class="' + cls + '" data-ply="' + en.ply + '">' + escapeHtml(S.plies[en.ply].san) + '</button>';
+    }
+  }
+
+  function renderChMoves() {
+    var entries = [];
+    var chess = makeEngine(S.startFen);
+    var startParts = S.startFen.split(' ');
+    var startNo = parseInt(startParts[5], 10) || 1;
+    var startTurn = ChatCtor.COLORS.indexOf(startParts[1]);
+    if (startTurn < 0) startTurn = 0;
+
+    for (var i = 0; i < S.plies.length; i++) {
+      var color = chess.turn();
+      var no = startNo + Math.floor((startTurn + i) / 4);
+      entries.push({ ply: i, color: color, no: no });
+      if (!chess.move(S.plies[i].san)) break;
+    }
+
+    var rows = [];
+    entries.forEach(function (en, i) {
+      var slot = (startTurn + i) % 4;
+      var rowIndex = Math.floor((startTurn + i) / 4);
+      if (!rows[rowIndex]) rows[rowIndex] = { no: en.no, cells: [null, null, null, null] };
+      rows[rowIndex].cells[slot] = en;
+    });
+
+    var html = '';
+    rows.forEach(function (r) {
+      if (!r) return;
+      html += '<div class="move-row four"><span class="num">' + r.no + '.</span>';
+      for (var c = 0; c < 4; c++) html += cellCh(r.cells[c]);
+      html += '</div>';
+    });
+    el.movesList.innerHTML = html;
+
+    var current = el.movesList.querySelector('.mv.is-current');
+    if (current && S.cursor !== lastCursorRendered) scrollMovesTo(current);
+
+    var comment = S.cursor > 0 ? S.plies[S.cursor - 1].comment : '';
+    el.moveComment.textContent = comment;
+    el.moveComment.hidden = !comment;
+
+    function cellCh(en) {
+      if (!en) return '<span class="mv is-blank"></span>';
+      var cls = 'mv' + (en.ply === S.cursor - 1 ? ' is-current' : '');
+      return '<button type="button" class="' + cls + ' ch-' + en.color + '" data-ply="' + en.ply + '">' +
+        escapeHtml(S.plies[en.ply].san) + '</button>';
+    }
+  }
+
+  function scrollMovesTo(node) {
+    var box = el.movesList;
+    var nb = node.getBoundingClientRect();
+    var bb = box.getBoundingClientRect();
+    if (nb.top < bb.top) {
+      box.scrollTop += nb.top - bb.top - 4;
+    } else if (nb.bottom > bb.bottom) {
+      box.scrollTop += nb.bottom - bb.bottom + 4;
     }
   }
 
@@ -480,6 +650,7 @@
   function currentPgn() {
     var headers = Object.assign({}, S.headers);
     if (S.variant === 'half') headers.Variant = 'Half Chess';
+    else if (S.variant === 'chaturaji') headers.Variant = 'Chaturaji';
     else delete headers.Variant;
     return P.build(headers, S.plies, S.startFen);
   }
@@ -520,8 +691,13 @@
       if (!legal) return false;
     }
 
-    if (isPromotion(piece, to)) {
-      openPromo(from, to, piece.color);
+    var promos = promotionOptions(chess, from, to);
+    if (promos.length === 1) {
+      doMove(from, to, promos[0]);
+      return true;
+    }
+    if (promos.length) {
+      openPromo(from, to, piece.color, promos);
       return true;
     }
     doMove(from, to);
@@ -530,8 +706,13 @@
 
   function doMove(from, to, promotion) {
     var chess = viewer();
+    if (S.variant === 'chaturaji' && chess.game_over && chess.game_over()) {
+      toast('对局已结束');
+      return;
+    }
     var spec = { from: from, to: to };
     if (promotion) spec.promotion = promotion;
+    var beforeScore = S.variant === 'chaturaji' && chess.scores ? chess.scores[chess.turn()] : null;
 
     var move = null;
     try { move = chess.move(spec); } catch (e) { move = null; }
@@ -566,18 +747,23 @@
     animateNext = true;
     render();
 
+    if (beforeScore !== null && chess.scores) {
+      var gained = chess.scores[move.color] - beforeScore;
+      if (gained > 0) toast((move.color ? ChatCtor.colorName(move.color) : '') + ' 得分 +' + gained);
+    }
     if (branched) toast('已从第 ' + S.cursor + ' 着另起分支');
   }
 
-  function openPromo(from, to, color) {
+  function openPromo(from, to, color, types) {
     S.promo = { from: from, to: to };
-    var chess = viewer();
-    var allowed = chess.promotionPieces || ['q', 'r', 'b', 'n'];
+    var allowed = types && types.length ? types : ['q', 'r', 'b', 'n'];
     var options = PROMO_TYPES.filter(function (p) { return allowed.indexOf(p.type) !== -1; });
-    if (!options.length) options = PROMO_TYPES;
+    if (!options.length) {
+      options = allowed.map(function (t) { return { type: t, name: t.toUpperCase() }; });
+    }
     el.promoOptions.innerHTML = options.map(function (p) {
       return '<button type="button" data-promo="' + p.type + '">' +
-        '<img src="img/' + color + p.type + '.png" alt="' + p.name + '">' +
+        '<img src="' + pieceSrc({ color: color, type: p.type }) + '" alt="' + p.name + '">' +
         '<small>' + p.name + '</small></button>';
     }).join('');
     el.promo.hidden = false;
@@ -671,7 +857,7 @@
     opts = opts || {};
     S.headers = Object.assign({}, game.headers);
     S.startFen = game.startFen;
-    S.variant = isHalfFen(game.startFen) ? 'half' : 'standard';
+    S.variant = isChaturajiFen(game.startFen) ? 'chaturaji' : isHalfFen(game.startFen) ? 'half' : 'standard';
     if (S.variant === 'half') {
       if (!S.headers.Variant) S.headers.Variant = 'Half Chess';
       var layout = layoutFromFen(game.startFen);
@@ -681,6 +867,8 @@
       } else {
         S.pendingLayout = null;
       }
+    } else if (S.variant === 'chaturaji') {
+      S.headers.Variant = 'Chaturaji';
     }
     S.plies = game.plies.slice();
     S.cursor = S.plies.length;
@@ -733,7 +921,7 @@
       return false;
     }
     S.startFen = fen;
-    S.variant = isHalfFen(fen) ? 'half' : 'standard';
+    S.variant = isChaturajiFen(fen) ? 'chaturaji' : isHalfFen(fen) ? 'half' : 'standard';
     S.plies = [];
     S.cursor = 0;
     S.headers = emptyHeaders();
@@ -748,6 +936,8 @@
       } else {
         S.pendingLayout = null;
       }
+    } else if (S.variant === 'chaturaji') {
+      S.headers.Variant = 'Chaturaji';
     }
     S.resultAuto = false;
     S.selected = null;
@@ -764,19 +954,24 @@
   function newGame() {
     if (S.plies.length && !window.confirm('当前棋谱将被清空，继续吗？')) return;
     startFresh(S.variant);
-    toast(S.variant === 'half' ? '已开始 Half Chess 新对局' : '已开始新对局');
+    toast(S.variant === 'half' ? '已开始 Half Chess 新对局' :
+      S.variant === 'chaturaji' ? '已开始 Chaturaji 新对局' : '已开始新对局');
   }
 
   function startFresh(variant) {
     stopPlay();
-    S.variant = variant === 'half' ? 'half' : 'standard';
-    S.startFen = S.variant === 'half' ? HalfCtor.fenForLayout(S.halfLayout) : START_FEN;
+    S.variant = variant === 'half' ? 'half' : variant === 'chaturaji' ? 'chaturaji' : 'standard';
+    S.startFen = S.variant === 'half' ? HalfCtor.fenForLayout(S.halfLayout) :
+      S.variant === 'chaturaji' ? CHJ_FEN : START_FEN;
     S.plies = [];
     S.cursor = 0;
     S.headers = emptyHeaders();
     if (S.variant === 'half') {
       S.headers.Event = 'Half Chess 对局';
       S.headers.Variant = 'Half Chess';
+    } else if (S.variant === 'chaturaji') {
+      S.headers.Event = 'Chaturaji 对局';
+      S.headers.Variant = 'Chaturaji';
     }
     S.resultAuto = false;
     S.selected = null;
@@ -790,7 +985,7 @@
   }
 
   function switchVariant(variant) {
-    if (variant !== 'standard' && variant !== 'half') return;
+    if (variant !== 'standard' && variant !== 'half' && variant !== 'chaturaji') return;
     if (variant === S.variant) {
       applyVariantChrome();
       return;
@@ -801,7 +996,8 @@
     }
     if (variant === 'half' && S.pendingLayout) S.halfLayout = S.pendingLayout;
     startFresh(variant);
-    toast(variant === 'half' ? '已切换到 Half Chess（4×8）' : '已切换到标准国际象棋（8×8）');
+    toast(variant === 'half' ? '已切换到 Half Chess（4×8）' :
+      variant === 'chaturaji' ? '已切换到 Chaturaji（四色）' : '已切换到标准国际象棋（8×8）');
   }
 
   function startFromLayout(code) {
@@ -877,11 +1073,15 @@
 
   function applyVariantChrome() {
     var half = S.variant === 'half';
-    if (el.page) el.page.classList.toggle('is-half', half);
+    var chj = S.variant === 'chaturaji';
+    if (el.page) {
+      el.page.classList.toggle('is-half', half);
+      el.page.classList.toggle('is-chaturaji', chj);
+    }
     if (el.boardCol) el.boardCol.dataset.variant = S.variant;
-    if (el.engineBadge) el.engineBadge.textContent = half ? '离线 · 4×8' : '离线 · 8×8';
-    if (el.modeTag) el.modeTag.textContent = half ? 'Half · 4×8' : '8×8';
-    if (el.modeTagMoves) el.modeTagMoves.textContent = half ? '4×8' : '8×8';
+    if (el.engineBadge) el.engineBadge.textContent = chj ? '离线 · 四色' : half ? '离线 · 4×8' : '离线 · 8×8';
+    if (el.modeTag) el.modeTag.textContent = chj ? 'Chaturaji' : half ? 'Half · 4×8' : '8×8';
+    if (el.modeTagMoves) el.modeTagMoves.textContent = chj ? '四色' : half ? '4×8' : '8×8';
     if (el.variantSwitch) {
       el.variantSwitch.querySelectorAll('[data-variant]').forEach(function (btn) {
         var active = btn.dataset.variant === S.variant;
@@ -890,10 +1090,17 @@
       });
     }
     if (el.fenIn) {
-      el.fenIn.placeholder = half ? HALF_FEN : START_FEN;
+      el.fenIn.placeholder = chj ? CHJ_FEN : half ? HALF_FEN : START_FEN;
     }
-    if (el.btnLoadStartPos) el.btnLoadStartPos.textContent = half ? 'Half 起始局面' : '标准开局';
-    if (el.btnLoadSample) el.btnLoadSample.textContent = half ? '按当前布局开局' : '载入示例';
+    if (el.btnLoadStartPos) {
+      el.btnLoadStartPos.textContent = chj ? 'Chaturaji 开局' : half ? 'Half 起始局面' : '标准开局';
+    }
+    if (el.btnLoadSample) {
+      el.btnLoadSample.textContent = chj ? '按 Chaturaji 开局' : half ? '按当前布局开局' : '载入示例';
+    }
+    if (el.blockLayouts) el.blockLayouts.hidden = !half;
+    if (el.rulesHalf) el.rulesHalf.hidden = !half;
+    if (el.rulesChaturaji) el.rulesChaturaji.hidden = !chj;
     renderLayouts();
   }
 
@@ -979,12 +1186,24 @@
     el.board.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
       if (S.promo) return;
+      if (S.variant === 'chaturaji' && viewer().game_over()) {
+        toast('对局已结束，只剩一方存活');
+        return;
+      }
 
       var sqEl = e.target.closest ? e.target.closest('.sq') : null;
       if (!sqEl) return;
+      // 棋盘上的指针操作全部接管，避免手机端点击/拖动后触发页面滚动或聚焦跳动
+      e.preventDefault();
       var sq = sqEl.dataset.sq;
       var chess = viewer();
       var piece = chess.get(sq);
+
+      if (S.variant === 'chaturaji' && piece && chess.alive &&
+          chess.alive().indexOf(piece.color) === -1) {
+        toast(ChatCtor.colorName(piece.color) + '已出局，棋子已失去行动力');
+        return;
+      }
 
       if (S.selected && S.selected !== sq && S.targets.some(function (t) { return t.square === sq; })) {
         attemptMove(S.selected, sq);
@@ -1013,10 +1232,9 @@
         pointerId: e.pointerId,
         el: sqEl,
         ghost: null,
-        size: el.board.getBoundingClientRect().width / files().length
+        size: cellSize()
       };
       try { el.board.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-      e.preventDefault();
     });
 
     el.board.addEventListener('pointermove', function (e) {
@@ -1029,7 +1247,7 @@
         var piece = viewer().get(drag.from);
         if (!piece) return;
         var ghost = document.createElement('img');
-        ghost.src = 'img/' + piece.color + piece.type + '.png';
+        ghost.src = pieceSrc(piece);
         ghost.className = 'drag-ghost';
         ghost.style.width = drag.size + 'px';
         ghost.style.height = drag.size + 'px';
@@ -1101,17 +1319,21 @@
     });
   }
 
+  function cellSize() {
+    var rect = el.board.getBoundingClientRect();
+    var view = boardView();
+    return Math.min(rect.width / view.cols, rect.height / view.rows);
+  }
+
   function squareFromPoint(x, y) {
     var rect = el.board.getBoundingClientRect();
     if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null;
-    var cols = files().length;
-    var col = Math.floor((x - rect.left) / (rect.width / cols));
-    var row = Math.floor((y - rect.top) / (rect.height / 8));
-    col = Math.max(0, Math.min(cols - 1, col));
-    row = Math.max(0, Math.min(7, row));
-    var file = S.flipped ? cols - 1 - col : col;
-    var rank = S.flipped ? row : 7 - row;
-    return files().charAt(file) + (rank + 1);
+    var view = boardView();
+    var col = Math.floor((x - rect.left) / (rect.width / view.cols));
+    var row = Math.floor((y - rect.top) / (rect.height / view.rows));
+    col = Math.max(0, Math.min(view.cols - 1, col));
+    row = Math.max(0, Math.min(view.rows - 1, row));
+    return view.squares[row * view.cols + col];
   }
 
   function bindControls() {
@@ -1127,9 +1349,16 @@
     });
 
     $('btnFlip').addEventListener('click', function () {
-      S.flipped = !S.flipped;
+      S.rotation = (S.rotation + 180) % 360;
       render();
     });
+
+    if (el.btnRotate) {
+      el.btnRotate.addEventListener('click', function () {
+        S.rotation = (S.rotation + 90) % 360;
+        render();
+      });
+    }
 
     el.speed.addEventListener('change', function () {
       if (S.autoTimer) {
@@ -1159,6 +1388,11 @@
     $('btnLoadSample').addEventListener('click', function () {
       if (S.variant === 'half') {
         startFromLayout(S.pendingLayout || S.halfLayout);
+        return;
+      }
+      if (S.variant === 'chaturaji') {
+        startFresh('chaturaji');
+        toast('已按 Chaturaji 初始局面开局');
         return;
       }
       el.importArea.value = SAMPLE_PGN;
@@ -1212,6 +1446,9 @@
         var fen = HalfCtor.fenForLayout(S.halfLayout);
         loadFenPosition(fen, { notify: false });
         feedbackOn(el.fenFeedback, '已设为 Half Chess 起始局面', true);
+      } else if (S.variant === 'chaturaji') {
+        loadFenPosition(CHJ_FEN, { notify: false });
+        feedbackOn(el.fenFeedback, '已设为 Chaturaji 初始局面', true);
       } else {
         loadFenPosition(START_FEN, { notify: false });
         feedbackOn(el.fenFeedback, '已设为标准开局', true);
@@ -1320,7 +1557,7 @@
         if (S.promo) { closePromo(); render(); }
         else if (S.selected) { S.selected = null; S.targets = []; render(); }
       } else if (e.key === 'f' || e.key === 'F') {
-        S.flipped = !S.flipped;
+        S.rotation = (S.rotation + 180) % 360;
         render();
       }
     });
