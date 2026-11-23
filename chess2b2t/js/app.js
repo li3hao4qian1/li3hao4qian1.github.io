@@ -1199,14 +1199,15 @@
       var chess = viewer();
       var piece = chess.get(sq);
 
-      if (S.variant === 'chaturaji' && piece && chess.alive &&
-          chess.alive().indexOf(piece.color) === -1) {
-        toast(ChatCtor.colorName(piece.color) + '已出局，棋子已失去行动力');
+      // 先处理“已选中棋子的合法落点”：出局方留在盘上的死子仍可被吃（0 分）
+      if (S.selected && S.selected !== sq && S.targets.some(function (t) { return t.square === sq; })) {
+        attemptMove(S.selected, sq);
         return;
       }
 
-      if (S.selected && S.selected !== sq && S.targets.some(function (t) { return t.square === sq; })) {
-        attemptMove(S.selected, sq);
+      if (S.variant === 'chaturaji' && piece && chess.alive &&
+          chess.alive().indexOf(piece.color) === -1) {
+        toast(ChatCtor.colorName(piece.color) + '已出局，棋子已失去行动力');
         return;
       }
 
