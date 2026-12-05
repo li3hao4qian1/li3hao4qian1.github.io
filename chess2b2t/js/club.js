@@ -9,11 +9,17 @@
   var STORE_KEY = 'c2b2t-theme';
 
   /* ----------------------------------------------------------------------
-     成员数据：初始积分留空时保持数组为空，表格会显示占位行
-     录入格式（rating 为 null 表示「积分待定」）：
-     { name: 'hexacontakaiheptaelo', rating: 500, wins: 0, draws: 0, losses: 0, last: 0 }
+     成员数据：rating 为当前积分（null 表示「积分待定」），wins/draws/losses
+     为累计战绩，last 为最近一次积分变动。称号与 K 值由积分自动算出。
      ---------------------------------------------------------------------- */
-  var MEMBERS = [];
+  var MEMBERS = [
+    { name: 'LHQ', rating: 1200, wins: 0, draws: 0, losses: 0, last: null },
+    { name: 'YYS', rating: 850, wins: 0, draws: 0, losses: 0, last: null },
+    { name: 'GYC', rating: 790, wins: 0, draws: 0, losses: 0, last: null },
+    { name: 'JZZ', alias: 'a.k.a. JJS / ZHC', rating: 700, wins: 0, draws: 0, losses: 0, last: null },
+    { name: 'YYC', rating: 300, wins: 0, draws: 0, losses: 0, last: null },
+    { name: 'GZH', rating: 250, wins: 0, draws: 0, losses: 0, last: null }
+  ];
 
   // 称号区间（照 Hexacontakaiheptaelo.txt 第五节）
   var TIERS = [
@@ -59,7 +65,7 @@
 
     if (!MEMBERS.length) {
       tbody.innerHTML = '<tr class="is-empty"><td colspan="7">' +
-        '积分初始值留空 —— 成员录入后在这里显示积分、称号与 K 值。<br>' +
+        '还没有录入成员 —— 成员加进来后在这里显示积分、称号与 K 值。<br>' +
         '数据写在 <code>js/club.js</code> 的 <code>MEMBERS</code> 数组里。' +
         '</td></tr>';
       return;
@@ -69,13 +75,15 @@
       var has = typeof m.rating === 'number' && isFinite(m.rating);
       var tier = has ? tierOf(m.rating) : null;
       var games = (m.wins || 0) + (m.draws || 0) + (m.losses || 0);
+      var nameCell = '<span class="name-wrap">' + esc(m.name) +
+        (m.alias ? '<span class="aka">' + esc(m.alias) + '</span>' : '') + '</span>';
       return '<tr>' +
-        '<td class="row-name" data-label="成员">' + esc(m.name) + '</td>' +
+        '<td class="row-name" data-label="成员">' + nameCell + '</td>' +
         '<td class="num" data-label="积分">' + num(m.rating) + '</td>' +
         '<td data-label="称号">' + (tier ? '<span class="tier ' + tier.cls + '">' + tier.name + '</span>' : '—') + '</td>' +
         '<td class="num" data-label="K">' + (has ? kOf(m.rating) : '—') + '</td>' +
-        '<td class="num" data-label="对局">' + (games || '—') + '</td>' +
-        '<td class="num" data-label="胜 / 和 / 负">' + num(m.wins) + ' / ' + num(m.draws) + ' / ' + num(m.losses) + '</td>' +
+        '<td class="num" data-label="对局">' + games + '</td>' +
+        '<td class="num col-wdl" data-label="胜 / 和 / 负">' + num(m.wins) + ' / ' + num(m.draws) + ' / ' + num(m.losses) + '</td>' +
         '<td class="num" data-label="最近变动">' + signed(m.last) + '</td>' +
         '</tr>';
     });

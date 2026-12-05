@@ -7,13 +7,13 @@
 
 ## 俱乐部
 
-首页四块内容里，介绍文案、成员积分、SCL 赛制与榜单都按「留空」处理，填数据时只改一处：
+首页四块内容：介绍与 SCL 还留空，成员名单已录入。要改的时候：
 
 - **俱乐部介绍**：`index.html` 的 `#about` 里那段 `.placeholder`，换成正式文案即可
-- **成员与积分**：`js/club.js` 顶部的 `MEMBERS` 数组，格式 `{ name, rating, wins, draws, losses, last }`；`rating` 为 `null` 表示积分待定。称号与 K 值由 `tierOf()` / `kOf()` 按积分自动算出，不用手填
+- **成员与积分**：`js/club.js` 顶部的 `MEMBERS` 数组，格式 `{ name, alias, rating, wins, draws, losses, last }`；`rating` 为 `null` 表示积分待定，`alias` 可省。称号与 K 值由 `tierOf()` / `kOf()` 按积分自动算出，不用手填。现在是 LHQ 1200、YYS 850、GYC 790、JZZ 700、YYC 300、GZH 250，战绩与最近变动都为 0
 - **SCL 联赛**：`index.html` 的 `#scl` 里三张 `.scl-card`（赛制 / 赛程 / 积分榜），把「待公布」换成正文
 
-积分制度照 `Hexacontakaiheptaelo.txt` 全文写在页面上，摘要：初始基准 500 分（零基础 167 / 入门 300 / 进阶 670 / 高阶 999），中途加入打 3 场定级赛；`E = 1 / (1 + 10^((R_B − R_A) / 400))`，`ΔR = K × (S − E)`，K 值 <1200 取 32、1200–1399 取 24、≥1400 取 16；称号自 <200 炮灰 到 ≥1000 特级上将 共六档。
+`Hexacontakaiheptaelo.txt` 的制度已整篇渲染进首页 `#members` 下方（`.rules-doc`，五章：原则 / 初始与定级 / 计算公式与示例 / 对局规范与登记 / 称号表），改规则时两处一起改。
 
 ## 工具箱功能
 

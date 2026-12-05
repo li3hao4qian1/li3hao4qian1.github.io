@@ -282,6 +282,8 @@ body.site {
 .tier {
   display: inline-flex;
   align-items: center;
+  vertical-align: middle;
+  white-space: nowrap;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11.5px;
@@ -316,32 +318,152 @@ body.site {
 .tier-strip li { display: flex; align-items: center; gap: 7px; }
 .tier-strip small { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 
-.rule-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px;
-  margin-top: 26px;
+/* --------------------------------------------------------------------------
+   67-elo 制度全文
+   -------------------------------------------------------------------------- */
+.rules-doc {
+  margin-top: 34px;
+  padding-top: 26px;
+  border-top: 1px solid var(--line-soft);
+  max-width: 780px;
 }
-.rule-card {
-  padding: 18px 18px 16px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: var(--panel);
+.rules-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-bottom: 6px;
 }
-.rule-card h3 {
-  margin: 0 0 8px;
-  font-size: 13px;
-  letter-spacing: 0.3px;
-  color: var(--accent);
-}
-.rule-card p {
+.rules-head h3 {
   margin: 0;
-  font-size: 12.8px;
-  line-height: 1.75;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.rules-head p {
+  margin: 0;
+  font-size: 12.5px;
   color: var(--muted);
 }
-.rule-card b { color: var(--text); font-weight: 600; }
-.rule-card sup { font-size: 10px; }
+.rules-head a { color: var(--accent); }
+
+.rule-chapter { margin-top: 26px; }
+.rule-chapter h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+}
+.rule-chapter h4 span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.rule-chapter h5 {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.rule-chapter h5::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 11px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.rule-para {
+  margin: 10px 0;
+  font-size: 13.4px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.rule-list {
+  margin: 10px 0;
+  padding-left: 1.5em;
+  color: var(--muted);
+}
+.rule-list li {
+  margin: 7px 0;
+  font-size: 13.4px;
+  line-height: 1.8;
+}
+.rules-doc b { color: var(--text); font-weight: 600; }
+.rules-doc sub,
+.rules-doc sup { font-size: 10.5px; }
+
+.formula {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.formula .fx-row {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.formula .fx-note {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.rules-table {
+  width: 100%;
+  margin: 10px 0;
+  border-collapse: collapse;
+  font-size: 13px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.rules-table th,
+.rules-table td {
+  padding: 9px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line-soft);
+}
+.rules-table th {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  background: var(--panel-2);
+  white-space: nowrap;
+}
+.rules-table td { color: var(--muted); }
+.rules-table td:first-child { color: var(--text); white-space: nowrap; }
+.rules-table td.num { font-family: var(--mono); color: var(--text); }
+.rules-table tbody tr:last-child td { border-bottom: 0; }
+
+/* 成员别名 */
+.name-wrap { display: inline-flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.aka {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
 
 /* --------------------------------------------------------------------------
    SCL 联赛
@@ -432,11 +554,6 @@ body.toolbox .board-col[data-variant="three"] { --col-w: min(100%, 660px, calc(1
 /* --------------------------------------------------------------------------
    响应式
    -------------------------------------------------------------------------- */
-@media (min-width: 1000px) {
-  /* 六张规则卡排成 3×2，避免尾行只剩两张留下半行空白 */
-  .rule-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
 @media (max-width: 900px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
@@ -488,30 +605,40 @@ body.toolbox .board-col[data-variant="three"] { --col-w: min(100%, 660px, calc(1
   .elotable thead { display: none; }
   .elotable tbody { display: block; }
   .elotable tr {
-    display: block;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
     margin-bottom: 10px;
-    padding: 6px 14px;
+    padding: 8px 14px 10px;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--panel);
   }
   .elotable td {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 14px;
-    padding: 7px 0;
-    border-bottom: 1px solid var(--line-soft);
+    gap: 10px;
+    padding: 6px 0;
+    border: 0;
     white-space: normal;
   }
-  .elotable td:last-child { border-bottom: 0; }
+  .elotable td.row-name {
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 14px;
+  }
   .elotable td::before {
     content: attr(data-label);
     font-size: 12px;
     color: var(--muted);
     flex: 0 0 auto;
   }
-  .elotable td.row-name { font-size: 14px; }
-  .elotable tr.is-empty { padding: 0; }
+  /* 「胜 / 和 / 负」四个斜杠挤在一格里读不清，窄屏换个短标签 */
+  .elotable td.col-wdl::before { content: "战绩"; }
+  .elotable tr.is-empty { display: block; padding: 0; }
   .elotable tr.is-empty td { display: block; padding: 20px 14px; text-align: left; }
   .elotable tr.is-empty td::before { content: none; }
 }
