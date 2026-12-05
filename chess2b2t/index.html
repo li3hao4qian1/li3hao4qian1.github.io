@@ -3,310 +3,249 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chess2B2T · 国际象棋 / Half Chess / Chaturaji 工具箱</title>
-<meta name="description" content="轻量、离线的棋类工具：标准国际象棋、Half Chess（4×8）与 Chaturaji（四色），导入导出 PGN，查看编辑 FEN，逐步复盘棋谱。">
+<title>Chess2B2T Club · 国际象棋俱乐部</title>
+<meta name="description" content="Chess2B2T Club 俱乐部官网：俱乐部介绍、hexacontakaiheptaelo（67-elo）成员积分、SCL（Six-seven Chess League）联赛，以及国际象棋工具箱。">
 <meta name="theme-color" content="#0e1014">
 <link rel="icon" href="img/wk.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/club.css">
+<script>
+  try {
+    var t = localStorage.getItem('c2b2t-theme');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
 </head>
-<body>
+<body class="site">
 
-<div class="page">
-
-  <header class="topbar">
-    <div class="brand">
+<header class="site-header">
+  <div class="site-bar">
+    <a class="brand" href="index.html" aria-label="Chess2B2T Club 首页">
       <span class="brand-mark"><img src="img/wk.png" alt=""></span>
       <span class="brand-text">
         <strong>Chess<em>2B2T</em></strong>
-        <small>国际象棋 · Half · Chaturaji</small>
+        <small>CLUB</small>
       </span>
-    </div>
+    </a>
 
-    <div class="topbar-actions">
-      <span class="badge" id="engineBadge">离线 · 8×8</span>
+    <nav class="site-nav" id="siteNav">
+      <a href="index.html" class="is-active">首页</a>
+      <a href="#about">俱乐部</a>
+      <a href="#members">成员</a>
+      <a href="#scl">联赛</a>
+      <a href="toolbox.html">工具箱</a>
+    </nav>
+
+    <div class="site-actions">
       <button class="icon-btn" id="btnTheme" type="button" title="切换浅色 / 深色" aria-label="切换主题">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9L5.2 18.8"/></svg>
       </button>
-      <button class="btn btn-primary" id="btnJumpImport" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
-        导入棋谱
+      <a class="btn btn-primary" href="toolbox.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 10h16M9 6v12"/></svg>
+        打开工具箱
+      </a>
+      <button class="nav-toggle" id="btnNav" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="siteNav">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
     </div>
-  </header>
+  </div>
+</header>
 
-  <main class="workspace">
+<main class="page">
 
-    <!-- 棋盘区 -->
-    <section class="board-col" id="boardCol" data-variant="standard">
-
-      <div class="ch-seats" id="chSeats" hidden></div>
-
-      <div class="seat" id="seatTop">
-        <span class="turn-dot" id="dotTop"></span>
-        <span class="seat-name" id="nameTop">黑方</span>
-        <span class="seat-sub" id="subTop"></span>
+  <!-- ===== 首屏 ===== -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="kicker">Chess · Club · Six-seven</p>
+      <h1>Chess<em>2B2T</em> Club</h1>
+      <p class="lede">
+        一个把棋下到底的国际象棋俱乐部：日常自由约战、hexacontakaiheptaelo 积分体系，
+        以及一年一度的 SCL 联赛。棋盘之外，这里也是一个能安心复盘和争论开局的地方。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#members">成员与积分</a>
+        <a class="btn" href="#scl">SCL 联赛</a>
+        <a class="btn" href="toolbox.html">工具箱</a>
       </div>
+      <ul class="hero-facts">
+        <li><strong>hexacontakaiheptaelo</strong><span>成员积分 · 67-elo</span></li>
+        <li><strong>SCL</strong><span>Six-seven Chess League</span></li>
+        <li><strong>4</strong><span>工具箱棋种</span></li>
+      </ul>
+    </div>
 
-      <div class="board-shell">
-        <div class="board-frame">
-          <div class="rank-labels" id="rankLabels"></div>
-          <div class="board" id="board"></div>
-          <div class="file-labels" id="fileLabels"></div>
+    <div class="hero-art" aria-hidden="true">
+      <img class="p1" src="img/wk.png" alt="">
+      <img class="p2" src="img/3bk.png" alt="">
+      <img class="p3" src="img/3rk.png" alt="">
+      <img class="p4" src="img/3gk.png" alt="">
+    </div>
+  </section>
+
+  <!-- ===== 01 俱乐部介绍 ===== -->
+  <section class="section" id="about">
+    <div class="section-head">
+      <p class="kicker">01 · About</p>
+      <h2>俱乐部介绍</h2>
+      <p class="section-note">这里留空，等俱乐部的故事写进来。</p>
+    </div>
+    <div class="placeholder">
+      <p class="ph-title">介绍文案待补充</p>
+      <p class="ph-body">
+        可以写在这里的内容：俱乐部是何时、由谁发起的；平时在哪儿、什么时候下棋；
+        成员规模和加入方式；训练与比赛的安排；以及这个俱乐部想成为什么样。
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== 02 成员 ===== -->
+  <section class="section" id="members">
+    <div class="section-head">
+      <p class="kicker">02 · Members</p>
+      <h2>成员</h2>
+      <p class="section-note">
+        成员积分采用 hexacontakaiheptaelo 体系（简称 67-elo），规则与班级场景一致：
+        一场一结算，胜负即时反映在积分上。目前积分初始值留空。
+      </p>
+    </div>
+
+    <div class="elo-head">
+      <span class="elo-name">hexacontakaiheptaelo</span>
+      <span class="elo-sub">67-elo · 初始基准 500 分 · K 值随积分分档</span>
+      <a href="Hexacontakaiheptaelo.txt" target="_blank" rel="noopener">查看完整制度</a>
+    </div>
+
+    <div class="elotable-wrap">
+      <table class="elotable">
+        <thead>
+          <tr>
+            <th>成员</th>
+            <th>积分</th>
+            <th>称号</th>
+            <th>K</th>
+            <th>对局</th>
+            <th>胜 / 和 / 负</th>
+            <th>最近变动</th>
+          </tr>
+        </thead>
+        <tbody id="memberRows">
+          <tr class="is-empty"><td colspan="7">积分初始值留空 —— 成员录入后在这里显示积分、称号与 K 值。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="tier-strip">
+      <li><span class="tier t1">炮灰</span><small>&lt;200</small></li>
+      <li><span class="tier t2">士官</span><small>200–487</small></li>
+      <li><span class="tier t3">尉官</span><small>487–670</small></li>
+      <li><span class="tier t4">校官</span><small>670–820</small></li>
+      <li><span class="tier t5">将官</span><small>820–1000</small></li>
+      <li><span class="tier t6">特级上将</span><small>≥1000</small></li>
+    </ul>
+
+    <div class="rule-cards">
+      <article class="rule-card">
+        <h3>初始定级</h3>
+        <p>基准 <b>500</b> 分，按赛前水平定级：零基础 <b>167</b>、入门 <b>300</b>、进阶 <b>670</b>、高阶 <b>999</b>。</p>
+      </article>
+      <article class="rule-card">
+        <h3>中途加入</h3>
+        <p>打 <b>3 场定级赛</b>定分：全胜 <b>800</b>、2 胜 1 负/平 <b>600</b>、1 胜 2 负/平 <b>400</b>、全负 <b>200</b>。</p>
+      </article>
+      <article class="rule-card">
+        <h3>积分公式</h3>
+        <p>E = 1 / (1 + 10<sup>(R<sub>B</sub> − R<sub>A</sub>)/400</sup>)，ΔR = K × (S − E)；胜 1 分、和 0.5 分、负 0 分。</p>
+      </article>
+      <article class="rule-card">
+        <h3>K 值分档</h3>
+        <p>&lt;1200 → <b>32</b>；1200–1399 → <b>24</b>；≥1400 → <b>16</b>。新手涨得快，高手排名稳。</p>
+      </article>
+      <article class="rule-card">
+        <h3>对局规范</h3>
+        <p>自由约战与官方联赛的积分权重一致；摸子走子、落子无悔，违规 1 次警告、2 次判负。</p>
+      </article>
+      <article class="rule-card">
+        <h3>登记流程</h3>
+        <p>胜方或先手登记 → 对手确认 → 积分管理员每日统一更新；建议留存棋谱。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===== 03 SCL 联赛 ===== -->
+  <section class="section" id="scl">
+    <div class="section-head">
+      <p class="kicker">03 · League</p>
+      <h2>SCL · Six-seven Chess League</h2>
+      <p class="section-note">俱乐部联赛。赛制、赛程与积分榜暂未公布。</p>
+    </div>
+    <div class="scl-grid">
+      <article class="scl-card">
+        <h3>赛制</h3>
+        <p class="ph-line">待公布</p>
+      </article>
+      <article class="scl-card">
+        <h3>赛程</h3>
+        <p class="ph-line">待公布</p>
+      </article>
+      <article class="scl-card">
+        <h3>积分榜</h3>
+        <p class="ph-line">待公布</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===== 04 工具箱 ===== -->
+  <section class="section" id="toolbox">
+    <div class="section-head">
+      <p class="kicker">04 · Toolbox</p>
+      <h2>工具箱</h2>
+      <p class="section-note">
+        原来的棋类工具箱整体保留：四种规则模式、PGN 导入导出、FEN 读写与逐步复盘，全部离线运行。
+      </p>
+    </div>
+    <div class="tool-grid">
+      <a class="tool-card" href="toolbox.html">
+        <img src="img/wk.png" alt="">
+        <div>
+          <h3>标准 8×8</h3>
+          <p>完整国际象棋规则，走子、悔棋、复盘与棋谱导出。</p>
         </div>
-
-        <div class="promo" id="promo" hidden>
-          <div class="promo-box">
-            <div class="promo-title">升变</div>
-            <div class="promo-options" id="promoOptions"></div>
-            <button class="promo-cancel" id="promoCancel" type="button">取消</button>
-          </div>
+      </a>
+      <a class="tool-card" href="toolbox.html">
+        <img src="img/wb.png" alt="">
+        <div>
+          <h3>Half Chess 4×8</h3>
+          <p>半盘对局，12 种合法初始底线，可随机开局。</p>
         </div>
-      </div>
-
-      <div class="seat seat-white" id="seatBottom">
-        <span class="turn-dot" id="dotBottom"></span>
-        <span class="seat-name" id="nameBottom">白方</span>
-        <span class="seat-sub" id="subBottom"></span>
-      </div>
-
-      <div class="controls">
-        <div class="nav-group">
-          <button class="icon-btn" data-nav="first" type="button" title="开局 (Home)" aria-label="开局">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6.5 10 12l8 5.5"/></svg>
-          </button>
-          <button class="icon-btn" data-nav="prev" type="button" title="上一步 (←)" aria-label="上一步">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 5.5 8 12l8.5 6.5"/></svg>
-          </button>
-          <button class="icon-btn play" data-nav="play" type="button" id="btnPlay" title="自动播放 (空格)" aria-label="自动播放">
-            <svg viewBox="0 0 24 24" aria-hidden="true" class="ico-play"><path d="M8 5.5 18.5 12 8 18.5z" class="fill"/></svg>
-          </button>
-          <button class="icon-btn" data-nav="next" type="button" title="下一步 (→)" aria-label="下一步">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5 16 12l-8.5 6.5"/></svg>
-          </button>
-          <button class="icon-btn" data-nav="last" type="button" title="末步 (End)" aria-label="末步">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6.5 14 12l-8 5.5"/></svg>
-          </button>
+      </a>
+      <a class="tool-card" href="toolbox.html">
+        <img src="img/4rk.png" alt="">
+        <div>
+          <h3>Chaturaji 四色</h3>
+          <p>四家同盘混战，吃子计分，王可被直接吃掉。</p>
         </div>
-
-        <div class="controls-right">
-          <label class="speed" title="播放速度">
-            <select id="speed" aria-label="播放速度">
-              <option value="2000">0.5×</option>
-              <option value="1200" selected>1×</option>
-              <option value="700">2×</option>
-            </select>
-          </label>
-          <button class="icon-btn" id="btnRotate" type="button" title="旋转棋盘 90°" aria-label="旋转棋盘 90°">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3"/><path d="M17.5 3.4v3.6H14"/><path d="M19.5 12a7.5 7.5 0 0 1-12.8 5.3"/><path d="M6.5 20.6v-3.6H10"/></svg>
-          </button>
-          <button class="icon-btn" id="btnFlip" type="button" title="翻转棋盘" aria-label="翻转棋盘">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h11l-3-3M20 16H9l3 3"/><path d="M15 4.5V9M9 15v4.5"/></svg>
-          </button>
+      </a>
+      <a class="tool-card" href="toolbox.html">
+        <img src="img/3bk.png" alt="">
+        <div>
+          <h3>三人棋</h3>
+          <p>三臂 144 格风车棋盘，12×4 通道内照原规则行走。</p>
         </div>
-      </div>
+      </a>
+    </div>
+  </section>
 
-      <div class="status" id="status">
-        <span class="status-main" id="statusMain">标准开局</span>
-        <span class="status-sub" id="statusSub"></span>
-      </div>
-    </section>
-
-    <!-- 侧栏 -->
-    <aside class="panel">
-      <nav class="tabs" role="tablist">
-        <button class="tab is-active" data-tab="moves" role="tab" type="button">棋谱</button>
-        <button class="tab" data-tab="variant" role="tab" type="button">变种</button>
-        <button class="tab" data-tab="import" role="tab" type="button">导入</button>
-        <button class="tab" data-tab="export" role="tab" type="button">导出</button>
-        <button class="tab" data-tab="fen" role="tab" type="button">FEN</button>
-      </nav>
-
-      <div class="tab-body">
-
-        <!-- 棋谱 -->
-        <section class="tab-panel is-active" data-panel="moves">
-          <div class="block">
-            <div class="block-head">
-              <h2>对局信息</h2>
-              <div class="head-actions">
-                <span class="mode-tag" id="modeTagMoves">8×8</span>
-                <button class="mini-btn" id="btnResetGame" type="button">新对局</button>
-              </div>
-            </div>
-            <div class="fields">
-              <label class="field"><span>白方</span><input id="fWhite" type="text" autocomplete="off" placeholder="White"></label>
-              <label class="field"><span>黑方</span><input id="fBlack" type="text" autocomplete="off" placeholder="Black"></label>
-              <label class="field"><span>赛事</span><input id="fEvent" type="text" autocomplete="off" placeholder="Event"></label>
-              <label class="field"><span>日期</span><input id="fDate" type="text" autocomplete="off" placeholder="YYYY.MM.DD"></label>
-              <label class="field"><span>结果</span>
-                <select id="fResult">
-                  <option value="*">未结束 *</option>
-                  <option value="1-0">白胜 1-0</option>
-                  <option value="0-1">黑胜 0-1</option>
-                  <option value="1/2-1/2">和棋 ½-½</option>
-                </select>
-              </label>
-            </div>
-          </div>
-
-          <div class="block block-moves">
-            <div class="block-head">
-              <h2>着法</h2>
-              <span class="muted" id="moveCount">0 着</span>
-            </div>
-            <div class="moves" id="movesList">
-              <p class="empty">棋盘上走子，或从「导入」粘贴 PGN。</p>
-            </div>
-            <div class="move-comment" id="moveComment" hidden></div>
-          </div>
-        </section>
-
-        <!-- 变种 -->
-        <section class="tab-panel" data-panel="variant">
-          <div class="block">
-            <div class="block-head">
-              <h2>规则模式</h2>
-              <span class="mode-tag" id="modeTag">8×8</span>
-            </div>
-            <div class="seg seg-3" id="variantSwitch" role="group" aria-label="规则模式">
-              <button class="seg-btn is-active" data-variant="standard" type="button">标准 8×8</button>
-              <button class="seg-btn" data-variant="half" type="button">Half 4×8</button>
-              <button class="seg-btn" data-variant="chaturaji" type="button">Chaturaji</button>
-            </div>
-            <p class="hint">切换模式会开始一局新棋；导入含 FEN 或 Variant 标签的棋谱时，会自动识别模式。</p>
-          </div>
-
-          <div class="block" id="blockLayouts">
-            <div class="block-head">
-              <h2>初始底线</h2>
-              <button class="mini-btn" id="btnRandomLayout" type="button">随机</button>
-            </div>
-            <p class="hint">王必须在 b 或 c 列，黑方按同列镜像。选一个布局，再按下方按钮开局。</p>
-            <div class="layout-list" id="layoutList"></div>
-            <button class="btn btn-primary btn-wide" id="btnApplyLayout" type="button">按此局面开局</button>
-          </div>
-
-          <div class="block" id="rulesHalf">
-            <div class="block-head"><h2>Half Chess 规则</h2></div>
-            <ul class="rule-list">
-              <li><b>棋盘</b> 4 列 × 8 行（a–d，1–8），右下角 d1 为白格。</li>
-              <li><b>棋子</b> 每方一车、一象、一马、一王，没有后；兵位于第 2 / 7 行。</li>
-              <li><b>走法</b> 与国际象棋相同：兵可双步、斜吃、吃过路兵，并在第 8 / 1 行升变。</li>
-              <li><b>易位</b> 王到 a 列记 <code>O-O-O</code>，到 d 列记 <code>O-O</code>，车移到 b 或 c 列；王车未动、中间无子、路径不受攻击等前提同国际象棋。</li>
-              <li><b>升变</b> 只能升为初始局面中除王、兵外存在的棋子，通常为车、象、马。</li>
-              <li><b>记录</b> 初始局面写入 PGN 的 <code>FEN</code> 标签，并标记 <code>[Variant "Half Chess"]</code>。</li>
-            </ul>
-          </div>
-
-          <div class="block" id="rulesChaturaji" hidden>
-            <div class="block-head"><h2>Chaturaji 规则</h2></div>
-            <ul class="rule-list">
-              <li><b>棋盘</b> 标准 8×8，四色各占一边：红下、蓝左、黄上、绿右；行棋顺序为红 → 蓝 → 黄 → 绿。红兵向北、蓝兵向东、黄兵向南、绿兵向西。</li>
-              <li><b>布阵</b> 红：a1 船、b1 马、c1 象、d1 王，兵 a2–d2；蓝：a8 船、a7 马、a6 象、a5 王，兵 b5–b8；黄：h8 船、g8 马、f8 象、e8 王，兵 e7–h7；绿：h1 船、h2 马、h3 象、h4 王，兵 g1–g4。</li>
-              <li><b>棋子</b> 每方一王、一船、一象、一马、四兵。王走一格；船走直线（同车）；象走斜线（同现代象）；马走日。</li>
-              <li><b>兵</b> 只前进一格，斜吃；没有首步双步、吃过路兵，也没有易位。</li>
-              <li><b>吃王</b> 没有将军限制，也不判将死，王可被直接吃掉，甚至可以主动走入被攻击格。王被吃后该方出局，余子留在棋盘上变成灰色死子：不能移动，可被吃但不得分。</li>
-              <li><b>计分</b> 吃活子：兵 1、马 3、王 3、象 5、船 5；一着同时将两个王 +1，同时将三个王 +5。</li>
-              <li><b>升变</b> 兵到达自己前进方向对面的边线（红第 8 行、蓝 h 列、黄第 1 行、绿 a 列），自动升为船。</li>
-              <li><b>结束</b> 三个王被吃、只剩一方有王时结束，分数最高者获胜；同分则并列。</li>
-              <li><b>记录</b> 使用自定义四色 FEN（每格两个字符，如 <code>rK</code>），并标记 <code>[Variant "Chaturaji"]</code>。</li>
-            </ul>
-          </div>
-        </section>
-
-        <!-- 导入 -->
-        <section class="tab-panel" data-panel="import">
-          <div class="dropzone" id="dropzone">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 16v3.5h14V16"/></svg>
-            <p>拖入 <b>.pgn</b> 文件，或 <button class="link" id="btnChooseFile" type="button">选择文件</button></p>
-            <small>单局 / 多局 PGN、纯 FEN 局面均可</small>
-            <input type="file" id="fileInput" accept=".pgn,.txt,text/plain" multiple hidden>
-          </div>
-
-          <textarea class="code-area" id="importArea" rows="8" spellcheck="false"
-            placeholder="在此粘贴 PGN 或 FEN，例如：&#10;&#10;[Event &quot;对局&quot;]&#10;[White &quot;白方&quot;]&#10;[Black &quot;黑方&quot;]&#10;&#10;1. e4 e5 2. Nf3 Nc6 1/2-1/2&#10;&#10;或：&#10;rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"></textarea>
-
-          <div class="row row-wrap">
-            <button class="btn btn-primary" id="btnDoImport" type="button">导入</button>
-            <button class="btn" id="btnLoadSample" type="button">载入示例</button>
-            <button class="btn btn-quiet" id="btnClearImport" type="button">清空</button>
-          </div>
-
-          <div class="notice" id="importFeedback" hidden></div>
-          <div class="game-list" id="gameList" hidden></div>
-        </section>
-
-        <!-- 导出 -->
-        <section class="tab-panel" data-panel="export">
-          <div class="block-head">
-            <h2>PGN</h2>
-            <div class="head-actions">
-              <button class="mini-btn" id="btnCopyPgn" type="button">复制</button>
-              <button class="mini-btn" id="btnDownloadPgn" type="button">下载</button>
-            </div>
-          </div>
-          <textarea class="code-area pgn-area" id="pgnOut" rows="13" readonly spellcheck="false"></textarea>
-
-          <label class="field"><span>文件名</span><input id="fFileName" type="text" autocomplete="off"></label>
-
-          <div class="row row-wrap">
-            <button class="btn" id="btnShare" type="button">复制分享链接</button>
-            <button class="btn btn-quiet" id="btnCopyFenShort" type="button">复制 FEN</button>
-          </div>
-
-          <p class="hint">导出包含全部着法与对局信息；若起始局面不是标准开局，会自动写入 <code>SetUp</code> 与 <code>FEN</code> 标签。Half Chess 对局始终写入初始 FEN 与 <code>Variant</code> 标签。</p>
-        </section>
-
-        <!-- FEN -->
-        <section class="tab-panel" data-panel="fen">
-          <div class="block">
-            <div class="block-head">
-              <h2>当前局面 FEN</h2>
-              <button class="mini-btn" id="btnCopyFen" type="button">复制</button>
-            </div>
-            <textarea class="code-area" id="fenOut" rows="3" readonly spellcheck="false"></textarea>
-            <div class="row row-wrap">
-              <button class="btn btn-quiet" id="btnCopyStartFen" type="button">复制起始局面 FEN</button>
-            </div>
-          </div>
-
-          <div class="block">
-            <div class="block-head"><h2>载入 FEN</h2></div>
-            <textarea class="code-area" id="fenIn" rows="3" spellcheck="false"
-              placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"></textarea>
-            <div class="row row-wrap">
-              <button class="btn btn-primary" id="btnLoadFen" type="button">载入局面</button>
-              <button class="btn" id="btnLoadStartPos" type="button">标准开局</button>
-            </div>
-            <div class="notice" id="fenFeedback" hidden></div>
-          </div>
-
-          <div class="block">
-            <div class="block-head"><h2>局面解析</h2></div>
-            <dl class="fen-detail" id="fenDetail"></dl>
-          </div>
-        </section>
-
-      </div>
-    </aside>
-  </main>
-
-  <footer class="footer">
+  <footer class="site-footer">
+    <span>Chess2B2T Club</span>
+    <span class="sep">·</span>
+    <a href="Hexacontakaiheptaelo.txt" target="_blank" rel="noopener">67-elo 制度</a>
+    <span class="sep">·</span>
+    <a href="toolbox.html">工具箱</a>
+    <span class="sep">·</span>
     <span>全部计算在本地完成，棋谱不会上传</span>
-    <span class="dot-sep">·</span>
-    <span><code>←</code> <code>→</code> 逐步复盘，<code>空格</code> 自动播放</span>
-    <span class="dot-sep">·</span>
-    <span>棋子图片位于 <code>img/</code></span>
   </footer>
-</div>
+</main>
 
-<div class="toast" id="toast" hidden></div>
-<div class="drag-veil" id="dragVeil" hidden><span>松开以导入棋谱</span></div>
-
-<script src="vendor/chess.js"></script>
-<script src="js/halfchess.js"></script>
-<script src="js/chaturaji.js"></script>
-<script src="js/pgn.js"></script>
-<script src="js/app.js"></script>
+<script src="js/club.js"></script>
 </body>
 </html>

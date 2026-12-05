@@ -1,0 +1,523 @@
+/* ==========================================================================
+   Chess2B2T Club · 站点外壳样式
+   沿用 style.css 的配色变量，只负责「俱乐部官网」这一层：
+   顶栏 / 首屏 / 章节 / 占位块 / 积分表 / 联赛骨架 / 工具箱入口
+   ========================================================================== */
+
+:root {
+  --header-h: 64px;
+  /* 首屏拼贴里棋盘的「浅色格」，深色主题抬亮、浅色主题压暗 */
+  --art-square: rgba(255, 255, 255, 0.06);
+}
+
+body.site {
+  --header-bg: rgba(14, 16, 20, 0.78);
+}
+[data-theme="light"] body.site {
+  --header-bg: rgba(243, 241, 236, 0.84);
+  --art-square: rgba(0, 0, 0, 0.07);
+}
+
+/* --------------------------------------------------------------------------
+   顶栏
+   -------------------------------------------------------------------------- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--header-bg);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.site-bar {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.site-bar .brand { text-decoration: none; color: inherit; flex: none; }
+.site-bar .brand-mark { width: 36px; height: 36px; border-radius: 10px; }
+.site-bar .brand-mark img { width: 23px; height: 23px; }
+.site-bar .brand-text strong { font-size: 17px; }
+.site-bar .brand-text small { font-size: 10px; letter-spacing: 1.8px; margin-top: 2px; }
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+}
+.site-nav a {
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s, background 0.15s;
+}
+.site-nav a:hover { color: var(--text); background: var(--panel-2); }
+.site-nav a.is-active { color: var(--accent); background: var(--accent-soft); }
+
+.site-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-toggle {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  align-items: center;
+  justify-content: center;
+}
+.nav-toggle svg { width: 17px; height: 17px; }
+
+/* --------------------------------------------------------------------------
+   首屏
+   -------------------------------------------------------------------------- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 40px;
+  align-items: center;
+  padding: 64px 0 56px;
+}
+
+.kicker {
+  margin: 0 0 14px;
+  font-size: 11.5px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(34px, 5.2vw, 58px);
+  line-height: 1.04;
+  letter-spacing: -1px;
+  font-weight: 660;
+}
+.hero h1 em { font-style: normal; color: var(--accent); }
+
+.hero .lede {
+  margin: 18px 0 0;
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.hero-actions .btn { padding: 10px 18px; font-size: 13.5px; text-decoration: none; }
+
+.hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 26px;
+  margin: 34px 0 0;
+  padding: 20px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--line-soft);
+}
+.hero-facts li { display: flex; flex-direction: column; gap: 3px; }
+.hero-facts strong { font-size: 15px; font-weight: 600; letter-spacing: 0.2px; }
+.hero-facts span { font-size: 11.5px; color: var(--muted); letter-spacing: 0.4px; }
+
+/* 首屏右侧的棋子拼贴 */
+.hero-art {
+  position: relative;
+  height: 320px;
+  pointer-events: none;
+}
+.hero-art::before {
+  content: "";
+  position: absolute;
+  inset: 12% 6% 8% 10%;
+  border-radius: 24px;
+  background-color: var(--panel);
+  background-image:
+    linear-gradient(45deg, var(--art-square) 25%, transparent 25%, transparent 75%, var(--art-square) 75%),
+    linear-gradient(45deg, var(--art-square) 25%, transparent 25%, transparent 75%, var(--art-square) 75%);
+  background-size: 56px 56px;
+  background-position: 0 0, 28px 28px;
+  border: 1px solid var(--line);
+  transform: rotate(-6deg);
+  box-shadow: 0 40px 80px -50px rgba(0, 0, 0, 0.9);
+}
+.hero-art img {
+  position: absolute;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+}
+.hero-art .p1 { width: 128px; left: 16%; top: 6%; }
+.hero-art .p2 { width: 96px; right: 12%; top: 2%; }
+.hero-art .p3 { width: 88px; left: 34%; bottom: 4%; }
+.hero-art .p4 { width: 78px; right: 20%; bottom: 10%; }
+
+/* --------------------------------------------------------------------------
+   章节骨架
+   -------------------------------------------------------------------------- */
+.section {
+  padding: 54px 0;
+  border-top: 1px solid var(--line-soft);
+  scroll-margin-top: calc(var(--header-h) + 18px);
+}
+
+.section-head { margin-bottom: 26px; }
+.section-head h2 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 30px);
+  letter-spacing: -0.4px;
+  font-weight: 620;
+}
+.section-head .section-note {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  max-width: 62ch;
+  line-height: 1.7;
+}
+
+/* 占位块：内容留空时用它，不臆造文案 */
+.placeholder {
+  padding: 30px 28px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--panel), transparent);
+}
+.placeholder .ph-title {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.placeholder .ph-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+  max-width: 70ch;
+}
+
+/* --------------------------------------------------------------------------
+   成员 / 67-elo
+   -------------------------------------------------------------------------- */
+.elo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 14px;
+  margin-bottom: 18px;
+}
+.elo-name {
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid rgba(224, 178, 92, 0.24);
+}
+.elo-head .elo-sub { font-size: 12.5px; color: var(--muted); }
+.elo-head a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(224, 178, 92, 0.35); }
+.elo-head a:hover { border-bottom-color: var(--accent); }
+
+.elotable-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.elotable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 640px;
+}
+.elotable th,
+.elotable td {
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line-soft);
+  white-space: nowrap;
+}
+.elotable th {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+  text-transform: uppercase;
+  background: var(--panel-2);
+}
+.elotable tbody tr:last-child td { border-bottom: none; }
+.elotable td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.elotable tr.is-empty td {
+  padding: 26px 14px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: normal;
+  line-height: 1.8;
+}
+.elotable .row-name { font-weight: 600; }
+
+/* 称号徽章 */
+.tier {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+}
+.tier.t1 { color: #9aa4b6; }
+.tier.t2 { color: #8fb3d9; }
+.tier.t3 { color: #7fc7a8; }
+.tier.t4 { color: var(--accent); }
+.tier.t5 { color: #e2a15a; }
+.tier.t6 { color: #f0c060; border-color: rgba(240, 192, 96, 0.45); }
+[data-theme="light"] .tier.t1 { color: #5d6675; }
+[data-theme="light"] .tier.t2 { color: #2f6c99; }
+[data-theme="light"] .tier.t3 { color: #1f7a5c; }
+[data-theme="light"] .tier.t5 { color: #9a5a13; }
+[data-theme="light"] .tier.t6 {
+  color: #8a5a05;
+  border-color: rgba(138, 90, 5, 0.35);
+  background: rgba(176, 122, 36, 0.10);
+}
+
+.tier-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tier-strip li { display: flex; align-items: center; gap: 7px; }
+.tier-strip small { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+.rule-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 26px;
+}
+.rule-card {
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel);
+}
+.rule-card h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  color: var(--accent);
+}
+.rule-card p {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+.rule-card b { color: var(--text); font-weight: 600; }
+.rule-card sup { font-size: 10px; }
+
+/* --------------------------------------------------------------------------
+   SCL 联赛
+   -------------------------------------------------------------------------- */
+.scl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.scl-card {
+  padding: 22px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--panel), transparent);
+}
+.scl-card h3 {
+  margin: 0 0 12px;
+  font-size: 12px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.scl-card .ph-line {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+  letter-spacing: 0.4px;
+}
+
+/* --------------------------------------------------------------------------
+   工具箱入口
+   -------------------------------------------------------------------------- */
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+.tool-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s, transform 0.12s, background 0.15s;
+}
+.tool-card:hover {
+  border-color: var(--accent);
+  background: var(--panel-2);
+  transform: translateY(-2px);
+}
+.tool-card img { width: 34px; height: 34px; flex: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4)); }
+.tool-card h3 { margin: 0 0 5px; font-size: 14px; }
+.tool-card p { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--muted); }
+
+/* --------------------------------------------------------------------------
+   页脚
+   -------------------------------------------------------------------------- */
+.site-footer {
+  margin-top: 20px;
+  padding: 28px 0 40px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.site-footer a { color: var(--muted); text-decoration: none; border-bottom: 1px solid transparent; }
+.site-footer a:hover { color: var(--text); border-bottom-color: var(--line); }
+.site-footer .sep { opacity: 0.5; }
+
+/* --------------------------------------------------------------------------
+   工具箱页：顶栏不吸顶，避免和右侧吸顶面板抢空间
+   -------------------------------------------------------------------------- */
+body.toolbox .site-header { position: relative; }
+body.toolbox .site-bar { height: 60px; }
+body.toolbox .page { padding-top: 8px; }
+body.toolbox .panel { top: 12px; max-height: calc(100dvh - 24px); }
+body.toolbox .board-col { --col-w: min(100%, 600px, calc(100dvh - 210px)); }
+body.toolbox .board-col[data-variant="half"] { --col-w: min(100%, 380px, calc(50dvh - 118px)); }
+body.toolbox .board-col[data-variant="three"] { --col-w: min(100%, 660px, calc(100dvh - 190px)); }
+
+/* --------------------------------------------------------------------------
+   响应式
+   -------------------------------------------------------------------------- */
+@media (min-width: 1000px) {
+  /* 六张规则卡排成 3×2，避免尾行只剩两张留下半行空白 */
+  .rule-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 40px 0 36px;
+    gap: 26px;
+  }
+  /* 手机端先给标题，拼贴图落到正文末尾当装饰 */
+  .hero-art { height: 180px; order: 3; margin-top: 4px; }
+  .hero-art .p1 { width: 92px; }
+  .hero-art .p2 { width: 70px; }
+  .hero-art .p3 { width: 64px; }
+  .hero-art .p4 { width: 56px; }
+  .section { padding: 40px 0; }
+}
+
+@media (max-width: 860px) {
+  .site-bar { gap: 10px; padding: 0 16px; }
+  .site-bar .brand-text small { display: none; }
+  .site-nav {
+    position: absolute;
+    top: var(--header-h);
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    margin: 0;
+    padding: 10px 16px 16px;
+    background: var(--panel);
+    box-shadow: 0 18px 32px rgba(0, 0, 0, 0.28);
+    border-bottom: 1px solid var(--line-soft);
+    display: none;
+  }
+  .site-nav.is-open { display: flex; }
+  .site-nav a { padding: 11px 12px; border-radius: 10px; }
+  .nav-toggle { display: inline-flex; }
+  body.site:not(.toolbox) .site-actions .btn-primary { display: none; }
+}
+
+@media (max-width: 700px) {
+  /* 积分表在窄屏改成一行一卡：横滑的七列表在手机上几乎读不了 */
+  .elotable-wrap {
+    border: 0;
+    background: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .elotable { display: block; min-width: 0; }
+  .elotable thead { display: none; }
+  .elotable tbody { display: block; }
+  .elotable tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+  }
+  .elotable td {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line-soft);
+    white-space: normal;
+  }
+  .elotable td:last-child { border-bottom: 0; }
+  .elotable td::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--muted);
+    flex: 0 0 auto;
+  }
+  .elotable td.row-name { font-size: 14px; }
+  .elotable tr.is-empty { padding: 0; }
+  .elotable tr.is-empty td { display: block; padding: 20px 14px; text-align: left; }
+  .elotable tr.is-empty td::before { content: none; }
+}
+
+@media (max-width: 560px) {
+  .site-actions .badge { display: none; }
+  .hero-facts { gap: 18px; }
+  .hero-facts li { flex: 1 1 40%; }
+}

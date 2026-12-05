@@ -10,6 +10,9 @@
   var HALF_START_FEN = 'rbkn/pppp/4/4/4/4/PPPP/RBKN w Qq - 0 1';
   var CHATURAJI_START_FEN =
     'bRbP2yKyByNyR/bNbP2yPyPyPyP/bBbP6/bKbP6/6gPgK/6gPgB/rPrPrPrP2gPgN/rRrNrBrK2gPgR r - - 0 1';
+  var THREE_START_FEN = (global.ThreePlayer && global.ThreePlayer.START_FEN) ||
+    'bRbNbBbQbKbBbNbRbPbPbPbPbPbPbPbP16/bRbNbBbQbKbBbNbRbPbPbPbPbPbPbPbP16' +
+    '/bRbNbBbQbKbBbNbRbPbPbPbPbPbPbPbP16/16/16/16 b bKQ,rKQ,gKQ - 0 1';
 
   var HEADER_ORDER = [
     'Event', 'Site', 'Date', 'Round', 'White', 'Black', 'Result', 'Variant',
@@ -175,6 +178,17 @@
     return /chaturaji|four.?kings|4.?player|四色|四王/i.test(String(value || ''));
   }
 
+  function isThreeVariant(value) {
+    return /3\s*[-_]?\s*player|three.?player|三人|三王棋|triple/i.test(String(value || ''));
+  }
+
+  function isThreeFen(fen) {
+    var parts = String(fen || '').trim().split(/\s+/);
+    var rows = (parts[0] || '').split('/');
+    if (rows.length !== 6) return false;
+    return /^[brg]/.test(parts[1] || '');
+  }
+
   function isChaturajiFen(fen) {
     var parts = String(fen || '').trim().split(/\s+/);
     var rows = (parts[0] || '').split('/');
@@ -191,7 +205,8 @@
     var headers = head.headers;
     var warnings = [];
     var error = null;
-    var startFen = isChaturajiVariant(headers.Variant) ? CHATURAJI_START_FEN :
+    var startFen = isThreeVariant(headers.Variant) ? THREE_START_FEN :
+      isChaturajiVariant(headers.Variant) ? CHATURAJI_START_FEN :
       isHalfVariant(headers.Variant) ? HALF_START_FEN : START_FEN;
 
     if (headers.FEN) {
@@ -248,12 +263,16 @@
           break;
         }
 
+        var noBefore = parseInt(String(chess.fen()).split(' ')[5], 10) || 1;
+
         plies.push({
           san: move.san,
           from: move.from,
           to: move.to,
           flags: move.flags,
           promotion: move.promotion || null,
+          color: move.color || null,
+          no: noBefore,
           comment: raw.comment || ''
         });
       }
@@ -350,22 +369,29 @@
     });
 
     var body = [];
-    var chaturaji = isChaturajiFen(startFen);
+    var three = isThreeFen(startFen);
+    var chaturaji = !three && isChaturajiFen(startFen);
 
-    if (chaturaji) {
-      var order = ['r', 'y', 'g', 'b'];
-      var startColor = String(startFen).split(' ')[1] || 'r';
+    if (chaturaji || three) {
+      var order = three ? ['b', 'r', 'g'] : ['r', 'y', 'g', 'b'];
+      var startColor = String(startFen).split(' ')[1] || order[0];
       var startIdx = order.indexOf(startColor);
       if (startIdx < 0) startIdx = 0;
       var roundNo = moveNumberOf(startFen);
+      var lastNo = -1;
       plies.forEach(function (ply, i) {
-        var slot = (startIdx + i) % 4;
-        if (slot === 0) body.push(roundNo + '.');
+        var slot = order.indexOf(ply.color);
+        if (slot < 0) slot = (startIdx + i) % order.length;
+        var no = ply.no || roundNo;
+        if (no !== lastNo) {
+          body.push(no + '.');
+          lastNo = no;
+        }
         body.push(ply.san);
         if (ply.comment) {
           body.push('{' + String(ply.comment).replace(/[{}]/g, function (c) { return c === '{' ? '(' : ')'; }) + '}');
         }
-        if (slot === 3) roundNo++;
+        if (slot === order.length - 1) roundNo = Math.max(roundNo, no + 1);
       });
     } else {
       var whiteToMove = turnOf(startFen) !== 'b';
@@ -409,6 +435,7 @@
 
   function detectResult(chess) {
     if (!chess) return '*';
+    if (chess.variant === 'three') return '*';
     if (chess.in_checkmate && chess.in_checkmate()) {
       return chess.turn() === 'w' ? '0-1' : '1-0';
     }
@@ -420,9 +447,12 @@
     START_FEN: START_FEN,
     HALF_START_FEN: HALF_START_FEN,
     CHATURAJI_START_FEN: CHATURAJI_START_FEN,
+    THREE_START_FEN: THREE_START_FEN,
     isHalfVariant: isHalfVariant,
     isChaturajiVariant: isChaturajiVariant,
     isChaturajiFen: isChaturajiFen,
+    isThreeVariant: isThreeVariant,
+    isThreeFen: isThreeFen,
     splitGames: splitGames,
     parse: parse,
     build: build,

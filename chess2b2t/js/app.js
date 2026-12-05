@@ -7,18 +7,21 @@
   var ChessCtor = window.Chess;
   var HalfCtor = window.HalfChess;
   var ChatCtor = window.Chaturaji;
+  var ThreeCtor = window.ThreePlayer;
   var P = window.ChessPGN;
 
-  if (!ChessCtor || !HalfCtor || !ChatCtor || !P) {
-    document.body.innerHTML = '<p style="padding:40px;font:14px system-ui">棋规引擎加载失败，请确认 vendor/chess.js、js/halfchess.js 与 js/chaturaji.js 存在。</p>';
+  if (!ChessCtor || !HalfCtor || !ChatCtor || !ThreeCtor || !P) {
+    document.body.innerHTML = '<p style="padding:40px;font:14px system-ui">棋规引擎加载失败，请确认 vendor/chess.js、js/halfchess.js、js/chaturaji.js 与 js/threeplayer.js 存在。</p>';
     return;
   }
 
   var START_FEN = P.START_FEN;
   var HALF_FEN = P.HALF_START_FEN;
   var CHJ_FEN = P.CHATURAJI_START_FEN;
+  var THREE_FEN = P.THREE_START_FEN;
   var FILES8 = 'abcdefgh';
   var FILES4 = 'abcd';
+  var FILES12 = 'abcdefghijkl';
   var PROMO_TYPES = [
     { type: 'q', name: '后' },
     { type: 'r', name: '车' },
@@ -148,6 +151,7 @@
     el.blockLayouts = $('blockLayouts');
     el.rulesHalf = $('rulesHalf');
     el.rulesChaturaji = $('rulesChaturaji');
+    el.rulesThree = $('rulesThree');
   }
 
   function emptyHeaders() {
@@ -166,9 +170,16 @@
      变种与局面访问
      ------------------------------------------------------------------------ */
   function isChaturajiFen(fen) { return ChatCtor.looksLikeFen(fen); }
+  function isThreeFen(fen) { return ThreeCtor.looksLikeFen(fen); }
+
+  function variantOfFen(fen) {
+    if (isThreeFen(fen)) return 'three';
+    if (isChaturajiFen(fen)) return 'chaturaji';
+    return isHalfFen(fen) ? 'half' : 'standard';
+  }
 
   function fenWidth(fen) {
-    if (isChaturajiFen(fen)) return 8;
+    if (isChaturajiFen(fen) || isThreeFen(fen)) return 8;
     var first = String(fen || '').trim().split(/\s+/)[0].split('/')[0] || '';
     var width = 0;
     for (var i = 0; i < first.length; i++) {
@@ -178,23 +189,42 @@
     return width;
   }
 
-  function isHalfFen(fen) { return !isChaturajiFen(fen) && fenWidth(fen) === 4; }
+  function isHalfFen(fen) {
+    if (isThreeFen(fen) || isChaturajiFen(fen)) return false;
+    return fenWidth(fen) === 4;
+  }
 
   function makeEngine(fen) {
+    if (isThreeFen(fen)) return new ThreeCtor(fen);
     if (isChaturajiFen(fen)) return new ChatCtor(fen);
     return isHalfFen(fen) ? new HalfCtor(fen) : new ChessCtor(fen);
   }
 
-  function files() { return S.variant === 'half' ? FILES4 : FILES8; }
+  function files() {
+    if (S.variant === 'three') return FILES12;
+    return S.variant === 'half' ? FILES4 : FILES8;
+  }
+
+  function rows() {
+    return S.variant === 'three' ? 12 : 8;
+  }
+
+  function variantColors() {
+    if (S.variant === 'three') return ThreeCtor.COLORS.slice();
+    if (S.variant === 'chaturaji') return ChatCtor.COLORS.slice();
+    return [];
+  }
 
   function pieceSrc(piece) {
     if (!piece) return '';
     if (S.variant === 'chaturaji') return 'img/4' + piece.color + piece.type + '.png';
+    if (S.variant === 'three') return 'img/3' + piece.color + piece.type + '.png';
     return 'img/' + piece.color + piece.type + '.png';
   }
 
   function colorName(color) {
     if (color === 'w') return '白方';
+    if (S.variant === 'three') return ThreeCtor.colorName(color);
     if (color === 'b' && S.variant !== 'chaturaji') return '黑方';
     return ChatCtor.colorName(color);
   }
@@ -246,8 +276,9 @@
 
   function findKing(chess, color) {
     var cols = files().length;
+    var maxRank = rows();
     for (var f = 0; f < cols; f++) {
-      for (var r = 0; r < 8; r++) {
+      for (var r = 0; r < maxRank; r++) {
         var sq = files()[f] + (r + 1);
         var p = chess.get(sq);
         if (p && p.type === 'k' && p.color === color) return sq;
@@ -275,35 +306,39 @@
 
   function boardView() {
     var cols = files();
+    var n = cols.length;
+    var m = rows();
     var rot = ((S.rotation % 360) + 360) % 360;
     var squares = [];
     var left = [];
     var bottom = [];
-    var viewCols = cols.length;
-    var viewRows = 8;
+    var viewCols = n;
+    var viewRows = m;
+    var rankList = [];
+    for (var i = 0; i < m; i++) rankList.push(String(i + 1));
 
     if (rot === 90 || rot === 270) {
-      viewCols = 8;
-      viewRows = cols.length;
-      for (var y = 0; y < viewRows; y++) {
-        for (var x = 0; x < viewCols; x++) {
-          var f90 = rot === 90 ? y : cols.length - 1 - y;
-          var r90 = rot === 90 ? x : 7 - x;
+      viewCols = m;
+      viewRows = n;
+      for (var y = 0; y < viewRows; y++) {          // y 走文件
+        for (var x = 0; x < viewCols; x++) {        // x 走 Rank
+          var f90 = rot === 90 ? y : n - 1 - y;
+          var r90 = rot === 90 ? x : m - 1 - x;
           squares.push(cols.charAt(f90) + (r90 + 1));
         }
       }
       left = cols.split('');
       if (rot === 270) left.reverse();
-      bottom = rot === 90 ? ['1', '2', '3', '4', '5', '6', '7', '8'] : ['8', '7', '6', '5', '4', '3', '2', '1'];
+      bottom = rot === 90 ? rankList.slice() : rankList.slice().reverse();
     } else {
-      for (var y2 = 0; y2 < 8; y2++) {
+      for (var y2 = 0; y2 < viewRows; y2++) {
         for (var x2 = 0; x2 < viewCols; x2++) {
-          var f = rot === 0 ? x2 : cols.length - 1 - x2;
-          var r = rot === 0 ? 7 - y2 : y2;
+          var f = rot === 0 ? x2 : n - 1 - x2;
+          var r = rot === 0 ? m - 1 - y2 : y2;
           squares.push(cols.charAt(f) + (r + 1));
         }
       }
-      left = rot === 0 ? ['8', '7', '6', '5', '4', '3', '2', '1'] : ['1', '2', '3', '4', '5', '6', '7', '8'];
+      left = rot === 0 ? rankList.slice().reverse() : rankList.slice();
       bottom = rot === 0 ? cols.split('') : cols.split('').reverse();
     }
 
@@ -311,6 +346,8 @@
   }
 
   function renderBoard(chess) {
+    el.board.classList.toggle('is-three', S.variant === 'three');
+    if (S.variant === 'three') { renderThreeBoard(chess); return; }
     var turn = chess.turn();
     var cols = files();
     var inCheck = chess.in_check && chess.in_check();
@@ -334,9 +371,17 @@
       var file = cols.indexOf(sq.charAt(0));
       var rank = parseInt(sq.charAt(1), 10) - 1;
       var dark = (file + rank) % 2 === 0;
+      if (S.variant === 'three' && ThreeCtor && typeof ThreeCtor.isDark === 'function') {
+        dark = ThreeCtor.isDark(sq);
+      }
       var piece = chess.get(sq);
       var cls = ['sq', dark ? 'dark' : 'light'];
       var inner = '';
+
+      if (S.variant === 'three') {
+        var region = ThreeCtor.regionOf(sq);
+        cls.push('arm-' + (region || 'hub'));
+      }
 
       if (piece && piece.color === turn) cls.push('own');
       if (targets[sq]) {
@@ -362,13 +407,160 @@
     el.rankLabels.innerHTML = view.left.map(function (r) { return '<span>' + r + '</span>'; }).join('');
   }
 
-  function renderSeats(chess) {
-    var chj = S.variant === 'chaturaji';
-    if (el.chSeats) el.chSeats.hidden = !chj;
-    el.seatTop.hidden = chj;
-    el.seatBottom.hidden = chj;
+  /* ------------------------------------------------------------------------
+     三人棋：SVG 棋盘（三臂风车 + 120° 扇形连廊）
+     ------------------------------------------------------------------------ */
+  var threeGeo = null;
+  function threeView() {
+    if (!threeGeo) {
+      var g = ThreeCtor.geometry;
+      var pad = 0.9;
+      var w = g.w + pad * 2, h = g.h + pad * 2;
+      threeGeo = {
+        minX: g.minX - pad, minY: g.minY - pad, w: w, h: h,
+        vb: (g.minX - pad) + ' ' + (g.minY - pad) + ' ' + w + ' ' + h,
+        ratio: w / h,
+        pad: pad
+      };
+    }
+    return threeGeo;
+  }
 
-    if (chj) {
+  function polyPoints(poly) {
+    var out = [];
+    for (var i = 0; i < poly.length; i++) {
+      out.push(poly[i][0].toFixed(3) + ',' + poly[i][1].toFixed(3));
+    }
+    return out.join(' ');
+  }
+
+  function renderThreeLabels() {
+    var out = [];
+    ThreeCtor.COLORS.forEach(function (color) {
+      var cells = [];
+      ThreeCtor.CELLS.forEach(function (c) { if (c.kind === 'camp' && c.color === color) cells.push(c); });
+      if (!cells.length) return;
+      var cx = 0, cy = 0;
+      cells.forEach(function (c) { cx += c.cx; cy += c.cy; });
+      cx /= cells.length; cy /= cells.length;
+      var deg = -120 * cells[0].k;
+
+      function place(mx, my, text) {
+        var dx = mx - cx, dy = my - cy;
+        var len = Math.sqrt(dx * dx + dy * dy) || 1;
+        var px = mx + (dx / len) * 0.52;
+        var py = my + (dy / len) * 0.52;
+        out.push('<text class="coord" x="' + px.toFixed(3) + '" y="' + py.toFixed(3) +
+          '" transform="rotate(' + deg + ' ' + px.toFixed(3) + ' ' + py.toFixed(3) + ')">' + text + '</text>');
+      }
+
+      cells.forEach(function (c) {
+        if (c.r === 0) {
+          place((c.poly[0][0] + c.poly[1][0]) / 2, (c.poly[0][1] + c.poly[1][1]) / 2, 'abcdefgh'.charAt(c.f));
+        }
+        if (c.f === 0) {
+          place((c.poly[0][0] + c.poly[3][0]) / 2, (c.poly[0][1] + c.poly[3][1]) / 2, String(c.r + 1));
+        }
+      });
+    });
+    return out.join('');
+  }
+
+  function renderThreeBoard(chess) {
+    var turn = chess.turn();
+    var inCheck = !!(chess.in_check && chess.in_check());
+    var kingSq = null;
+    if (inCheck) {
+      var ki = chess.kingSquare(turn);
+      if (ki >= 0) kingSq = ThreeCtor.CELLS[ki].id;
+    }
+    var last = S.cursor > 0 ? S.plies[S.cursor - 1] : null;
+    var targets = {};
+    if (S.selected) {
+      S.targets.forEach(function (t) { targets[t.square] = t; });
+    }
+    var alive = chess.alive ? chess.alive() : ThreeCtor.COLORS;
+    var view = threeView();
+    var cells = ThreeCtor.CELLS;
+    var html = [];
+
+    html.push('<svg class="three-board" viewBox="' + view.vb +
+      '" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">');
+
+    for (var i = 0; i < cells.length; i++) {
+      var cell = cells[i];
+      var piece = chess.get(cell.id);
+      var pts = polyPoints(cell.poly);
+      var cls = ['sq', cell.dark ? 'dark' : 'light'];
+      if (cell.kind === 'band') cls.push('link');
+      if (piece && piece.color === turn) cls.push('own');
+      if (targets[cell.id]) {
+        cls.push('target');
+        if (targets[cell.id].capture) cls.push('capture');
+      }
+      if (S.selected === cell.id) cls.push('sel');
+      if (last && (last.from === cell.id || last.to === cell.id)) cls.push('last');
+      if (kingSq === cell.id) cls.push('check');
+      if (piece && alive.indexOf(piece.color) === -1) cls.push('dead');
+
+      var inner = '<title>' + cell.id + '</title><polygon class="cell" points="' + pts + '"/>';
+      if (cell.kind === 'camp') inner += '<polygon class="tint t-' + cell.color + '" points="' + pts + '"/>';
+
+      // 连廊格是梯形 / 扇形，宽高不一致：按格子的最小边缩放着子与靶点，避免溢出到邻格
+      var bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      for (var pi = 0; pi < cell.poly.length; pi++) {
+        var px = cell.poly[pi][0], py = cell.poly[pi][1];
+        if (px < bx0) bx0 = px;
+        if (px > bx1) bx1 = px;
+        if (py < by0) by0 = py;
+        if (py > by1) by1 = py;
+      }
+      var minDim = Math.min(bx1 - bx0, by1 - by0) || 1;
+
+      if (targets[cell.id]) {
+        var cx = cell.cx.toFixed(3), cy = cell.cy.toFixed(3);
+        if (targets[cell.id].capture) {
+          inner += '<circle class="ring" cx="' + cx + '" cy="' + cy + '" r="' +
+            Math.min(0.46, minDim * 0.5).toFixed(3) + '"/>';
+        } else {
+          inner += '<circle class="dot" cx="' + cx + '" cy="' + cy + '" r="' +
+            Math.min(0.145, minDim * 0.17).toFixed(3) + '"/>';
+        }
+      }
+      if (piece) {
+        var ps = Math.min(0.86, minDim * 0.94);
+        inner += '<image class="pc" x="' + (cell.cx - ps / 2).toFixed(3) +
+          '" y="' + (cell.cy - ps / 2).toFixed(3) + '" width="' + ps.toFixed(3) + '" height="' + ps.toFixed(3) +
+          '" href="' + pieceSrc(piece) + '" preserveAspectRatio="xMidYMid meet"/>';
+      }
+      html.push('<g class="' + cls.join(' ') + '" data-sq="' + cell.id + '">' + inner + '</g>');
+    }
+
+    html.push(renderThreeLabels());
+    html.push('</svg>');
+
+    el.board.innerHTML = html.join('');
+    el.board.style.gridTemplateColumns = '';
+    el.board.style.gridTemplateRows = '';
+    el.board.style.aspectRatio = String(view.ratio);
+    // 三人棋盘本身 120° 三向对称，视角旋转按 120° 取整即可严丝合缝
+    var deg = (Math.round((S.rotation || 0) / 120) * 120) % 360;
+    var svgNode = el.board.querySelector('svg');
+    if (svgNode) {
+      svgNode.style.transformOrigin = '50% 50%';
+      svgNode.style.transform = deg ? 'rotate(' + deg + 'deg)' : '';
+    }
+    el.fileLabels.innerHTML = '';
+    el.rankLabels.innerHTML = '';
+  }
+
+  function renderSeats(chess) {
+    var multi = S.variant === 'chaturaji' || S.variant === 'three';
+    if (el.chSeats) el.chSeats.hidden = !multi;
+    el.seatTop.hidden = multi;
+    el.seatBottom.hidden = multi;
+
+    if (multi) {
       renderChSeats(chess);
       return;
     }
@@ -397,17 +589,20 @@
   }
 
   function renderChSeats(chess) {
+    var colors = variantColors();
     var turn = chess.turn();
-    var alive = chess.alive ? chess.alive() : [];
-    var scores = chess.scores || {};
-    var html = ChatCtor.COLORS.map(function (color) {
+    var alive = chess.alive ? chess.alive() : colors;
+    var scores = chess.scores || null;
+    if (el.chSeats) el.chSeats.classList.toggle('is-three', colors.length === 3);
+    var html = colors.map(function (color) {
       var out = alive.indexOf(color) === -1;
       var active = color === turn && !out;
+      var meta = out ? '出局' : (scores ? (scores[color] || 0) + ' 分' : '行棋中');
       return '<div class="ch-chip' + (active ? ' is-active' : '') + (out ? ' is-out' : '') +
         '" data-color="' + color + '">' +
         '<span class="ch-dot ch-' + color + '"></span>' +
-        '<span class="ch-name">' + ChatCtor.colorName(color) + '</span>' +
-        '<span class="ch-score">' + (scores[color] || 0) + ' 分' + (out ? ' · 出局' : '') + '</span>' +
+        '<span class="ch-name">' + colorName(color) + '</span>' +
+        '<span class="ch-score">' + meta + '</span>' +
         '</div>';
     }).join('');
     el.chSeats.innerHTML = html;
@@ -424,6 +619,32 @@
     var main = '';
     var sub = '';
     var over = false;
+
+    if (S.variant === 'three') {
+      var alive3 = chess.alive ? chess.alive() : [];
+      if (chess.game_over && chess.game_over()) {
+        var w3 = chess.winner ? chess.winner() : null;
+        main = w3 ? colorName(w3) + '获胜' : '对局结束';
+        sub = '3 Player Chess · 共 ' + S.plies.length + ' 着';
+        over = true;
+      } else {
+        main = '轮到' + colorName(chess.turn()) +
+          ((chess.in_check && chess.in_check()) ? ' · 被将军' : '');
+        var p3 = chess.fen().split(' ');
+        sub = '3 Player Chess · 第 ' + p3[5] + ' 回合 · 半回合 ' + p3[4];
+      }
+      var outs = ThreeCtor.COLORS.filter(function (c) { return alive3.indexOf(c) === -1; });
+      if (outs.length) {
+        sub = sub + ' · ' + outs.map(function (c) { return ThreeCtor.colorName(c) + '出局'; }).join('、');
+      }
+      if (S.cursor < S.plies.length) {
+        sub = '回放 第 ' + S.cursor + ' / ' + S.plies.length + ' 着 · ' + sub;
+      }
+      el.statusMain.textContent = main;
+      el.statusSub.textContent = sub;
+      el.status.classList.toggle('is-over', over);
+      return;
+    }
 
     if (S.variant === 'chaturaji') {
       if (chess.game_over && chess.game_over()) {
@@ -489,6 +710,7 @@
     var count = S.plies.length;
     el.moveCount.textContent = count ? count + ' 着' : '0 着';
     el.movesList.classList.toggle('is-four', S.variant === 'chaturaji');
+    el.movesList.classList.toggle('is-three', S.variant === 'three');
 
     if (!count) {
       el.movesList.innerHTML = '<p class="empty">棋盘上走子，或从「导入」粘贴 PGN。</p>';
@@ -496,7 +718,7 @@
       return;
     }
 
-    if (S.variant === 'chaturaji') {
+    if (S.variant === 'chaturaji' || S.variant === 'three') {
       renderChMoves();
       return;
     }
@@ -546,33 +768,38 @@
   }
 
   function renderChMoves() {
+    var colors = variantColors();
     var entries = [];
     var chess = makeEngine(S.startFen);
-    var startParts = S.startFen.split(' ');
-    var startNo = parseInt(startParts[5], 10) || 1;
-    var startTurn = ChatCtor.COLORS.indexOf(startParts[1]);
-    if (startTurn < 0) startTurn = 0;
 
     for (var i = 0; i < S.plies.length; i++) {
+      // 用“实际走子的一方 + 当时的回合数”定位行列；
+      // 某一方出局后不会再按顺序补齐空列，因此不会错位
       var color = chess.turn();
-      var no = startNo + Math.floor((startTurn + i) / 4);
+      var parts = chess.fen().split(' ');
+      var no = parseInt(parts[5], 10) || 1;
       entries.push({ ply: i, color: color, no: no });
       if (!chess.move(S.plies[i].san)) break;
     }
 
     var rows = [];
-    entries.forEach(function (en, i) {
-      var slot = (startTurn + i) % 4;
-      var rowIndex = Math.floor((startTurn + i) / 4);
-      if (!rows[rowIndex]) rows[rowIndex] = { no: en.no, cells: [null, null, null, null] };
-      rows[rowIndex].cells[slot] = en;
+    entries.forEach(function (en) {
+      var lastRow = rows[rows.length - 1];
+      if (!lastRow || lastRow.no !== en.no) {
+        lastRow = { no: en.no, cells: [] };
+        for (var c = 0; c < colors.length; c++) lastRow.cells.push(null);
+        rows.push(lastRow);
+      }
+      var slot = colors.indexOf(en.color);
+      if (slot < 0) slot = 0;
+      lastRow.cells[slot] = en;
     });
 
     var html = '';
     rows.forEach(function (r) {
-      if (!r) return;
-      html += '<div class="move-row four"><span class="num">' + r.no + '.</span>';
-      for (var c = 0; c < 4; c++) html += cellCh(r.cells[c]);
+      html += '<div class="move-row ' + (colors.length === 4 ? 'four' : 'three') + '">' +
+        '<span class="num">' + r.no + '.</span>';
+      for (var c = 0; c < colors.length; c++) html += cellCh(r.cells[c]);
       html += '</div>';
     });
     el.movesList.innerHTML = html;
@@ -624,13 +851,28 @@
     var fen = chess.fen();
     el.fenOut.value = fen;
     var parts = fen.split(' ');
+    var three = S.variant === 'three';
+    var turnText = three ? colorName(parts[1]) : (parts[1] === 'w' ? '白方' : '黑方');
     el.fenDetail.innerHTML = [
-      item('轮到', parts[1] === 'w' ? '白方' : '黑方'),
-      item('易位权', castleText(parts[2])),
+      item('轮到', turnText),
+      item('易位权', three ? threeCastleText(parts[2]) : castleText(parts[2])),
       item('吃过路兵', parts[3] === '-' ? '无' : parts[3]),
       item('半回合计数', parts[4]),
       item('回合数', parts[5])
     ].join('');
+  }
+
+  function threeCastleText(code) {
+    if (!code || code === '-') return '无';
+    var bits = code.split(',').map(function (token) {
+      var color = token.charAt(0);
+      var flags = token.slice(1);
+      var sides = [];
+      if (flags.indexOf('K') !== -1) sides.push('短');
+      if (flags.indexOf('Q') !== -1) sides.push('长');
+      return sides.length ? colorName(color) + sides.join('/') : '';
+    }).filter(function (x) { return !!x; });
+    return bits.length ? bits.join('、') : '无';
   }
 
   function item(label, value) {
@@ -651,6 +893,7 @@
     var headers = Object.assign({}, S.headers);
     if (S.variant === 'half') headers.Variant = 'Half Chess';
     else if (S.variant === 'chaturaji') headers.Variant = 'Chaturaji';
+    else if (S.variant === 'three') headers.Variant = '3 Player Chess';
     else delete headers.Variant;
     return P.build(headers, S.plies, S.startFen);
   }
@@ -713,6 +956,7 @@
     var spec = { from: from, to: to };
     if (promotion) spec.promotion = promotion;
     var beforeScore = S.variant === 'chaturaji' && chess.scores ? chess.scores[chess.turn()] : null;
+    var noBefore = parseInt(chess.fen().split(' ')[5], 10) || 1;
 
     var move = null;
     try { move = chess.move(spec); } catch (e) { move = null; }
@@ -726,6 +970,8 @@
       to: move.to,
       flags: move.flags,
       promotion: move.promotion || null,
+      color: move.color || null,
+      no: noBefore,
       comment: ''
     });
     S.cursor = S.plies.length;
@@ -750,6 +996,11 @@
     if (beforeScore !== null && chess.scores) {
       var gained = chess.scores[move.color] - beforeScore;
       if (gained > 0) toast((move.color ? ChatCtor.colorName(move.color) : '') + ' 得分 +' + gained);
+    }
+    if (S.variant === 'three' && chess.lastEliminated) {
+      var out3 = chess.lastEliminated;
+      toast(ThreeCtor.colorName(out3.color) +
+        (out3.reason === 'checkmate' ? '被将死，出局（棋子移出棋盘）' : '无子可动，出局'));
     }
     if (branched) toast('已从第 ' + S.cursor + ' 着另起分支');
   }
@@ -857,7 +1108,7 @@
     opts = opts || {};
     S.headers = Object.assign({}, game.headers);
     S.startFen = game.startFen;
-    S.variant = isChaturajiFen(game.startFen) ? 'chaturaji' : isHalfFen(game.startFen) ? 'half' : 'standard';
+    S.variant = variantOfFen(game.startFen);
     if (S.variant === 'half') {
       if (!S.headers.Variant) S.headers.Variant = 'Half Chess';
       var layout = layoutFromFen(game.startFen);
@@ -869,6 +1120,8 @@
       }
     } else if (S.variant === 'chaturaji') {
       S.headers.Variant = 'Chaturaji';
+    } else if (S.variant === 'three') {
+      S.headers.Variant = '3 Player Chess';
     }
     S.plies = game.plies.slice();
     S.cursor = S.plies.length;
@@ -911,22 +1164,35 @@
   function loadFenPosition(fen, opts) {
     opts = opts || {};
     fen = fen.trim().replace(/\s+/g, ' ');
+    var probe;
     try {
-      // eslint-disable-next-line no-new
-      makeEngine(fen);
+      probe = makeEngine(fen);
     } catch (e) {
       var msg = 'FEN 无法载入：' + fen;
       if (opts.notify) feedback(msg, false);
       else toast(msg);
       return false;
     }
+    // 三人棋：局面若轮到的一方已被将死/逼和，直接结算出局（棋子移出棋盘）
+    var settled = null;
+    if (probe && probe.variant === 'three' && probe.settlePosition) {
+      probe.settlePosition();
+      if (probe.lastEliminated) {
+        settled = probe.lastEliminated;
+        fen = probe.fen().replace(/\s+/g, ' ').trim();
+      }
+    }
     S.startFen = fen;
-    S.variant = isChaturajiFen(fen) ? 'chaturaji' : isHalfFen(fen) ? 'half' : 'standard';
+    S.variant = variantOfFen(fen);
     S.plies = [];
     S.cursor = 0;
     S.headers = emptyHeaders();
     S.headers.Event = '局面分析';
     S.headers.Site = '';
+    if (S.variant === 'three' && settled) {
+      toast(ThreeCtor.colorName(settled.color) +
+        (settled.reason === 'checkmate' ? '被将死，出局' : '无子可动，出局'));
+    }
     if (S.variant === 'half') {
       S.headers.Variant = 'Half Chess';
       var layout = layoutFromFen(fen);
@@ -938,6 +1204,8 @@
       }
     } else if (S.variant === 'chaturaji') {
       S.headers.Variant = 'Chaturaji';
+    } else if (S.variant === 'three') {
+      S.headers.Variant = '3 Player Chess';
     }
     S.resultAuto = false;
     S.selected = null;
@@ -955,14 +1223,18 @@
     if (S.plies.length && !window.confirm('当前棋谱将被清空，继续吗？')) return;
     startFresh(S.variant);
     toast(S.variant === 'half' ? '已开始 Half Chess 新对局' :
-      S.variant === 'chaturaji' ? '已开始 Chaturaji 新对局' : '已开始新对局');
+      S.variant === 'chaturaji' ? '已开始 Chaturaji 新对局' :
+      S.variant === 'three' ? '已开始 3 Player Chess 新对局' : '已开始新对局');
   }
 
   function startFresh(variant) {
     stopPlay();
-    S.variant = variant === 'half' ? 'half' : variant === 'chaturaji' ? 'chaturaji' : 'standard';
+    S.variant = variant === 'half' ? 'half' :
+      variant === 'chaturaji' ? 'chaturaji' :
+      variant === 'three' ? 'three' : 'standard';
     S.startFen = S.variant === 'half' ? HalfCtor.fenForLayout(S.halfLayout) :
-      S.variant === 'chaturaji' ? CHJ_FEN : START_FEN;
+      S.variant === 'chaturaji' ? CHJ_FEN :
+      S.variant === 'three' ? THREE_FEN : START_FEN;
     S.plies = [];
     S.cursor = 0;
     S.headers = emptyHeaders();
@@ -972,6 +1244,9 @@
     } else if (S.variant === 'chaturaji') {
       S.headers.Event = 'Chaturaji 对局';
       S.headers.Variant = 'Chaturaji';
+    } else if (S.variant === 'three') {
+      S.headers.Event = '3 Player Chess 对局';
+      S.headers.Variant = '3 Player Chess';
     }
     S.resultAuto = false;
     S.selected = null;
@@ -985,7 +1260,8 @@
   }
 
   function switchVariant(variant) {
-    if (variant !== 'standard' && variant !== 'half' && variant !== 'chaturaji') return;
+    if (variant !== 'standard' && variant !== 'half' &&
+      variant !== 'chaturaji' && variant !== 'three') return;
     if (variant === S.variant) {
       applyVariantChrome();
       return;
@@ -997,7 +1273,8 @@
     if (variant === 'half' && S.pendingLayout) S.halfLayout = S.pendingLayout;
     startFresh(variant);
     toast(variant === 'half' ? '已切换到 Half Chess（4×8）' :
-      variant === 'chaturaji' ? '已切换到 Chaturaji（四色）' : '已切换到标准国际象棋（8×8）');
+      variant === 'chaturaji' ? '已切换到 Chaturaji（四色）' :
+      variant === 'three' ? '已切换到 3 Player Chess（三人 · 三臂 144 格）' : '已切换到标准国际象棋（8×8）');
   }
 
   function startFromLayout(code) {
@@ -1074,14 +1351,21 @@
   function applyVariantChrome() {
     var half = S.variant === 'half';
     var chj = S.variant === 'chaturaji';
+    var three = S.variant === 'three';
     if (el.page) {
       el.page.classList.toggle('is-half', half);
       el.page.classList.toggle('is-chaturaji', chj);
+      el.page.classList.toggle('is-three', three);
     }
     if (el.boardCol) el.boardCol.dataset.variant = S.variant;
-    if (el.engineBadge) el.engineBadge.textContent = chj ? '离线 · 四色' : half ? '离线 · 4×8' : '离线 · 8×8';
-    if (el.modeTag) el.modeTag.textContent = chj ? 'Chaturaji' : half ? 'Half · 4×8' : '8×8';
-    if (el.modeTagMoves) el.modeTagMoves.textContent = chj ? '四色' : half ? '4×8' : '8×8';
+    if (el.engineBadge) {
+      el.engineBadge.textContent = chj ? '离线 · 四色' : three ? '离线 · 三人' :
+        half ? '离线 · 4×8' : '离线 · 8×8';
+    }
+    if (el.modeTag) el.modeTag.textContent = chj ? 'Chaturaji' : three ? '3 Player' :
+      half ? 'Half · 4×8' : '8×8';
+    if (el.modeTagMoves) el.modeTagMoves.textContent = chj ? '四色' : three ? '三人' :
+      half ? '4×8' : '8×8';
     if (el.variantSwitch) {
       el.variantSwitch.querySelectorAll('[data-variant]').forEach(function (btn) {
         var active = btn.dataset.variant === S.variant;
@@ -1090,17 +1374,20 @@
       });
     }
     if (el.fenIn) {
-      el.fenIn.placeholder = chj ? CHJ_FEN : half ? HALF_FEN : START_FEN;
+      el.fenIn.placeholder = chj ? CHJ_FEN : three ? THREE_FEN : half ? HALF_FEN : START_FEN;
     }
     if (el.btnLoadStartPos) {
-      el.btnLoadStartPos.textContent = chj ? 'Chaturaji 开局' : half ? 'Half 起始局面' : '标准开局';
+      el.btnLoadStartPos.textContent = chj ? 'Chaturaji 开局' : three ? '三人棋开局' :
+        half ? 'Half 起始局面' : '标准开局';
     }
     if (el.btnLoadSample) {
-      el.btnLoadSample.textContent = chj ? '按 Chaturaji 开局' : half ? '按当前布局开局' : '载入示例';
+      el.btnLoadSample.textContent = chj ? '按 Chaturaji 开局' : three ? '按三人棋开局' :
+        half ? '按当前布局开局' : '载入示例';
     }
     if (el.blockLayouts) el.blockLayouts.hidden = !half;
     if (el.rulesHalf) el.rulesHalf.hidden = !half;
     if (el.rulesChaturaji) el.rulesChaturaji.hidden = !chj;
+    if (el.rulesThree) el.rulesThree.hidden = !three;
     renderLayouts();
   }
 
@@ -1186,8 +1473,9 @@
     el.board.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
       if (S.promo) return;
-      if (S.variant === 'chaturaji' && viewer().game_over()) {
-        toast('对局已结束，只剩一方存活');
+      if ((S.variant === 'chaturaji' || S.variant === 'three') &&
+          viewer().game_over && viewer().game_over()) {
+        toast('对局已结束');
         return;
       }
 
@@ -1321,12 +1609,23 @@
   }
 
   function cellSize() {
+    if (S.variant === 'three') {
+      var rect3 = el.board.getBoundingClientRect();
+      var v3 = threeView();
+      var unit = Math.min(rect3.width / v3.w, rect3.height / v3.h);
+      return unit * 0.86;
+    }
     var rect = el.board.getBoundingClientRect();
     var view = boardView();
     return Math.min(rect.width / view.cols, rect.height / view.rows);
   }
 
   function squareFromPoint(x, y) {
+    if (S.variant === 'three') {
+      var hit = document.elementFromPoint(x, y);
+      var node = hit && hit.closest ? hit.closest('.sq') : null;
+      return node ? node.getAttribute('data-sq') : null;
+    }
     var rect = el.board.getBoundingClientRect();
     if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null;
     var view = boardView();
@@ -1356,7 +1655,7 @@
 
     if (el.btnRotate) {
       el.btnRotate.addEventListener('click', function () {
-        S.rotation = (S.rotation + 90) % 360;
+        S.rotation = (S.rotation + (S.variant === 'three' ? 120 : 90)) % 360;
         render();
       });
     }
@@ -1394,6 +1693,11 @@
       if (S.variant === 'chaturaji') {
         startFresh('chaturaji');
         toast('已按 Chaturaji 初始局面开局');
+        return;
+      }
+      if (S.variant === 'three') {
+        startFresh('three');
+        toast('已按三人棋初始局面开局');
         return;
       }
       el.importArea.value = SAMPLE_PGN;
@@ -1450,6 +1754,9 @@
       } else if (S.variant === 'chaturaji') {
         loadFenPosition(CHJ_FEN, { notify: false });
         feedbackOn(el.fenFeedback, '已设为 Chaturaji 初始局面', true);
+      } else if (S.variant === 'three') {
+        loadFenPosition(THREE_FEN, { notify: false });
+        feedbackOn(el.fenFeedback, '已设为三人棋初始局面', true);
       } else {
         loadFenPosition(START_FEN, { notify: false });
         feedbackOn(el.fenFeedback, '已设为标准开局', true);

@@ -307,6 +307,9 @@ textarea.code-area {
 .board-col[data-variant="half"] {
   --col-w: min(100%, 380px, calc(50dvh - 130px));
 }
+.board-col[data-variant="three"] {
+  --col-w: min(100%, 660px, calc(100dvh - 210px));
+}
 
 /* 座位条 */
 .seat {
@@ -341,6 +344,7 @@ textarea.code-area {
 }
 .ch-chip.is-active { border-color: var(--accent); background: var(--accent-soft); }
 .ch-chip.is-out { opacity: 0.45; }
+.ch-seats.is-three { grid-template-columns: repeat(3, 1fr); }
 .ch-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .ch-dot.ch-r { background: #d9534f; }
 .ch-dot.ch-y { background: #d9b64a; }
@@ -416,6 +420,72 @@ textarea.code-area {
 }
 .sq.light { background: var(--sq-light); }
 .sq.dark { background: var(--sq-dark); }
+
+/* 三人棋：三臂与中盘的色块分区 */
+.sq.arm-b { background-image: linear-gradient(rgba(92, 138, 236, 0.20), rgba(92, 138, 236, 0.20)); }
+.sq.arm-g { background-image: linear-gradient(rgba(86, 190, 124, 0.19), rgba(86, 190, 124, 0.19)); }
+.sq.arm-r { background-image: linear-gradient(rgba(228, 100, 100, 0.19), rgba(228, 100, 100, 0.19)); }
+.sq.arm-hub { background-image: linear-gradient(rgba(126, 126, 150, 0.10), rgba(126, 126, 150, 0.10)); }
+
+/* ---------- 三人棋：三臂风车 SVG 棋盘 ---------- */
+.board-col[data-variant="three"] .board-frame { padding: 0; }
+.board-col[data-variant="three"] .rank-labels,
+.board-col[data-variant="three"] .file-labels { display: none; }
+
+.board.is-three {
+  display: block;
+  grid-template-columns: none;
+  grid-template-rows: none;
+  overflow: visible;
+  border-radius: 2px;
+}
+.board.is-three .three-board { display: block; width: 100%; height: auto; stroke: none; }
+.board.is-three .sq { display: block; position: static; }
+.board.is-three .sq::before,
+.board.is-three .sq::after { content: none; }
+
+.board.is-three .cell {
+  stroke: rgba(30, 22, 14, 0.55);
+  stroke-width: 0.025;
+  stroke-linejoin: round;
+}
+.board.is-three .sq.light .cell { fill: var(--sq-light); }
+.board.is-three .sq.dark .cell { fill: var(--sq-dark); }
+.board.is-three .sq.link.light .cell { fill: #f2e6d0; }
+.board.is-three .sq.link.dark .cell { fill: #dcccb0; }
+
+.board.is-three .tint { pointer-events: none; }
+.board.is-three .t-b { fill: #3a6bcc; opacity: 0.5; }
+.board.is-three .t-r { fill: #c8483f; opacity: 0.5; }
+.board.is-three .t-g { fill: #3f9457; opacity: 0.5; }
+
+.board.is-three .pc { pointer-events: none; }
+.board.is-three .sq.own { cursor: grab; }
+.board.is-three .sq.own:active { cursor: grabbing; }
+.board.is-three .sq.can-move { cursor: pointer; }
+
+.board.is-three .dot { fill: rgba(20, 12, 6, 0.34); pointer-events: none; }
+.board.is-three .ring {
+  fill: none;
+  stroke: rgba(200, 52, 52, 0.85);
+  stroke-width: 0.07;
+  pointer-events: none;
+}
+.board.is-three .sq.last .cell { stroke: rgba(224, 178, 92, 0.95); stroke-width: 0.055; }
+.board.is-three .sq.sel .cell { stroke: #f0c060; stroke-width: 0.085; }
+.board.is-three .sq.check .cell { stroke: #e04a4a; stroke-width: 0.10; }
+.board.is-three .sq.dead .pc { filter: grayscale(0.85); opacity: 0.45; }
+.board.is-three .sq.dragging .pc { opacity: 0.3; }
+
+.board.is-three .coord {
+  fill: rgba(255, 255, 255, 0.62);
+  font-family: var(--mono);
+  font-size: 0.52px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  user-select: none;
+  pointer-events: none;
+}
 
 .sq.own { cursor: grab; }
 .sq.own:active { cursor: grabbing; }
@@ -739,6 +809,7 @@ textarea.code-area {
 .move-row:hover { background: rgba(255, 255, 255, 0.03); }
 [data-theme="light"] .move-row:hover { background: rgba(0, 0, 0, 0.03); }
 .moves.is-four .move-row { grid-template-columns: 30px repeat(4, 1fr); }
+.moves.is-three .move-row { grid-template-columns: 30px repeat(3, 1fr); }
 .mv.ch-r:not(.is-current) { color: #e08a86; }
 .mv.ch-y:not(.is-current) { color: #dcc06a; }
 .mv.ch-g:not(.is-current) { color: #7fc294; }
@@ -896,6 +967,7 @@ textarea.code-area {
   border-radius: 12px;
 }
 .seg-3 { grid-template-columns: repeat(3, 1fr); }
+.seg-4 { grid-template-columns: repeat(4, 1fr); }
 .seg-btn {
   padding: 9px 6px;
   border-radius: 8px;
@@ -1041,6 +1113,7 @@ textarea.code-area {
   .workspace { grid-template-columns: 1fr; gap: 22px; }
   .board-col { --col-w: min(100%, 560px); }
   .board-col[data-variant="half"] { --col-w: min(100%, 380px); }
+  .board-col[data-variant="three"] { --col-w: min(100%, 640px); }
   .panel {
     position: static;
     max-height: none;
