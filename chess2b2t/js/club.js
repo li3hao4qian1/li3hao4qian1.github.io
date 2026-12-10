@@ -10,15 +10,15 @@
 
   /* ----------------------------------------------------------------------
      成员数据：rating 为当前积分（null 表示「积分待定」），wins/draws/losses
-     为累计战绩，last 为最近一次积分变动。称号与 K 值由积分自动算出。
+     为累计战绩，change 为相对录入值的累计变动。称号与 K 值由积分自动算出。
      ---------------------------------------------------------------------- */
   var MEMBERS = [
-    { name: 'LHQ', rating: 1200, wins: 0, draws: 0, losses: 0, last: null },
-    { name: 'YYS', rating: 850, wins: 0, draws: 0, losses: 0, last: null },
-    { name: 'GYC', rating: 790, wins: 0, draws: 0, losses: 0, last: null },
-    { name: 'JZZ', alias: 'a.k.a. JJS / ZHC', rating: 700, wins: 0, draws: 0, losses: 0, last: null },
-    { name: 'YYC', rating: 300, wins: 0, draws: 0, losses: 0, last: null },
-    { name: 'GZH', rating: 250, wins: 0, draws: 0, losses: 0, last: null }
+    { name: 'LHQ', rating: 1200, wins: 1, draws: 0, losses: 0, change: 0 },
+    { name: 'YYS', rating: 850, wins: 1, draws: 0, losses: 0, change: 0 },
+    { name: 'GYC', rating: 726, wins: 0, draws: 0, losses: 3, change: -64 },
+    { name: 'JZZ', alias: 'a.k.a. JJS / ZHC', rating: 700, wins: 0, draws: 0, losses: 0, change: null },
+    { name: 'YYC', rating: 364, wins: 2, draws: 0, losses: 0, change: 64 },
+    { name: 'GZH', rating: 250, wins: 0, draws: 0, losses: 0, change: null }
   ];
 
   // 称号区间（照 Hexacontakaiheptaelo.txt 第五节）
@@ -49,7 +49,8 @@
   }
 
   function signed(v) {
-    if (typeof v !== 'number' || !isFinite(v) || v === 0) return '—';
+    if (typeof v !== 'number' || !isFinite(v)) return '—';
+    if (v === 0) return '0';
     return (v > 0 ? '+' : '') + v;
   }
 
@@ -84,7 +85,7 @@
         '<td class="num" data-label="K">' + (has ? kOf(m.rating) : '—') + '</td>' +
         '<td class="num" data-label="对局">' + games + '</td>' +
         '<td class="num col-wdl" data-label="胜 / 和 / 负">' + num(m.wins) + ' / ' + num(m.draws) + ' / ' + num(m.losses) + '</td>' +
-        '<td class="num" data-label="最近变动">' + signed(m.last) + '</td>' +
+        '<td class="num" data-label="变动">' + signed(m.change) + '</td>' +
         '</tr>';
     });
 

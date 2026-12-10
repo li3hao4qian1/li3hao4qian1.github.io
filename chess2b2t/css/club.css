@@ -278,6 +278,13 @@ body.site {
 }
 .elotable .row-name { font-weight: 600; }
 
+.table-note {
+  margin: 10px 2px 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
 /* 称号徽章 */
 .tier {
   display: inline-flex;

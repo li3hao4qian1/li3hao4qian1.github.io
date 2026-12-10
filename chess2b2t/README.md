@@ -10,7 +10,7 @@
 首页四块内容：介绍与 SCL 还留空，成员名单已录入。要改的时候：
 
 - **俱乐部介绍**：`index.html` 的 `#about` 里那段 `.placeholder`，换成正式文案即可
-- **成员与积分**：`js/club.js` 顶部的 `MEMBERS` 数组，格式 `{ name, alias, rating, wins, draws, losses, last }`；`rating` 为 `null` 表示积分待定，`alias` 可省。称号与 K 值由 `tierOf()` / `kOf()` 按积分自动算出，不用手填。现在是 LHQ 1200、YYS 850、GYC 790、JZZ 700、YYC 300、GZH 250，战绩与最近变动都为 0
+- **成员与积分**：`js/club.js` 顶部的 `MEMBERS` 数组，格式 `{ name, alias, rating, wins, draws, losses, change }`；`rating` 为 `null` 表示积分待定，`alias` 与 `change` 可省。称号与 K 值由 `tierOf()` / `kOf()` 按积分自动算出，不用手填。现在是 LHQ 1200（1 胜）、YYS 850（1 胜）、GYC 726（3 负）、JZZ 700、YYC 364（2 胜）、GZH 250
 - **SCL 联赛**：`index.html` 的 `#scl` 里三张 `.scl-card`（赛制 / 赛程 / 积分榜），把「待公布」换成正文
 
 `Hexacontakaiheptaelo.txt` 的制度已整篇渲染进首页 `#members` 下方（`.rules-doc`，五章：原则 / 初始与定级 / 计算公式与示例 / 对局规范与登记 / 称号表），改规则时两处一起改。
