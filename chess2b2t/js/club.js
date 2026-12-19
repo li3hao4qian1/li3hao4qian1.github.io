@@ -1,7 +1,7 @@
 /* ==========================================================================
    Chess2B2T Club · 站点脚本
    只做三件事：顶栏移动端展开、主题开关、成员积分表渲染
-   积分数据留空（MEMBERS = []），录入后按 67-elo 规则自动算称号与 K 值
+   成员数据在下方 MEMBERS 数组（用 elo.py 维护），按 67-elo 规则自动算称号与 K 值
    ========================================================================== */
 (function () {
   'use strict';
@@ -13,12 +13,13 @@
      为累计战绩，change 为相对录入值的累计变动。称号与 K 值由积分自动算出。
      ---------------------------------------------------------------------- */
   var MEMBERS = [
-    { name: 'LHQ', rating: 1200, wins: 1, draws: 0, losses: 0, change: 0 },
-    { name: 'YYS', rating: 850, wins: 1, draws: 0, losses: 0, change: 0 },
+    { name: 'LHQ', rating: 1200, wins: 2, draws: 0, losses: 0, change: 0 },
+    { name: 'YYS', rating: 785, wins: 2, draws: 0, losses: 3, change: -65 },
     { name: 'GYC', rating: 726, wins: 0, draws: 0, losses: 3, change: -64 },
     { name: 'JZZ', alias: 'a.k.a. JJS / ZHC', rating: 700, wins: 0, draws: 0, losses: 0, change: null },
-    { name: 'YYC', rating: 364, wins: 2, draws: 0, losses: 0, change: 64 },
-    { name: 'GZH', rating: 250, wins: 0, draws: 0, losses: 0, change: null }
+    { name: 'YYC', rating: 459, wins: 3, draws: 0, losses: 1, change: 159 },
+    { name: 'GZH', rating: 250, wins: 0, draws: 0, losses: 0, change: null },
+    { name: 'DCX', rating: 314, wins: 1, draws: 0, losses: 1, change: 64 }
   ];
 
   // 称号区间（照 Hexacontakaiheptaelo.txt 第五节）
@@ -39,8 +40,10 @@
   }
 
   function kOf(rating) {
-    if (rating < 1200) return 32;
-    if (rating < 1400) return 24;
+    if (rating <= 300) return 64;
+    if (rating <= 600) return 48;
+    if (rating <= 900) return 32;
+    if (rating < 1200) return 24;
     return 16;
   }
 

@@ -3,14 +3,19 @@
 一个纯静态、可离线使用的站点，分两个入口：
 
 - `index.html` —— **Chess2B2T Club 俱乐部首页**：俱乐部介绍、成员与 hexacontakaiheptaelo（67-elo）积分、SCL 联赛，以及工具箱入口
-- `toolbox.html` —— **棋类工具箱**：在棋盘上走子，导入 / 导出 PGN，查看棋谱与注释，读写 FEN。内置标准 8×8、Half Chess 4×8、Chaturaji 四色与 3 Player Chess 三人棋四种模式
+- `toolbox.html` —— **棋类工具箱**：在棋盘上走子，导入 / 导出 PGN，查看棋谱与注释，读写 FEN。内置标准 8×8、Half Chess 4×8、Chaturaji 四色、3 Player Chess 三人棋与井字棋 3×3 五种模式
 
 ## 俱乐部
 
 首页四块内容：介绍与 SCL 还留空，成员名单已录入。要改的时候：
 
 - **俱乐部介绍**：`index.html` 的 `#about` 里那段 `.placeholder`，换成正式文案即可
-- **成员与积分**：`js/club.js` 顶部的 `MEMBERS` 数组，格式 `{ name, alias, rating, wins, draws, losses, change }`；`rating` 为 `null` 表示积分待定，`alias` 与 `change` 可省。称号与 K 值由 `tierOf()` / `kOf()` 按积分自动算出，不用手填。现在是 LHQ 1200（1 胜）、YYS 850（1 胜）、GYC 726（3 负）、JZZ 700、YYC 364（2 胜）、GZH 250
+- **成员与积分**：不再手改文件，运行 `python elo.py` 用菜单管理（需 Python 3，纯标准库）：
+  - 查看成员与积分榜、添加 / 删除成员、修改成员名字或别名
+  - 修改积分：直接输数字为设定，`+50` / `-50` 为增减；设定或增减会同步 `change` 列
+  - 录入对局结果：按 67-elo 公式（分母 200、K 按赛前积分分档 ≤300→64 / 301–600→48 / 601–900→32 / 901–1199→24 / ≥1200→16、四舍五入）自动结算 `rating / wins / draws / losses / change`，并把首页成员表下方的 `.table-note`「最近结算」说明同步改成刚录入的那一场
+  - 脚本直接改 `js/club.js` 里 `var MEMBERS = [ ... ];`（格式 `{ name, alias, rating, wins, draws, losses, change }`，`rating` 为 `null` 表示积分待定），保存后刷新网页即可；称号与 K 值由 `tierOf()` / `kOf()` 自动算出
+  - 当前名单与积分以 `js/club.js` 的 `MEMBERS` 为准
 - **SCL 联赛**：`index.html` 的 `#scl` 里三张 `.scl-card`（赛制 / 赛程 / 积分榜），把「待公布」换成正文
 
 `Hexacontakaiheptaelo.txt` 的制度已整篇渲染进首页 `#members` 下方（`.rules-doc`，五章：原则 / 初始与定级 / 计算公式与示例 / 对局规范与登记 / 称号表），改规则时两处一起改。
@@ -19,9 +24,9 @@
 
 - **棋盘**：点击或拖拽走子，合法着法提示、升变选择、将军高亮、上一步标记
 - **复盘**：着法列表逐步跳转、自动播放、翻转 / 旋转棋盘、键盘导航
-- **变种**：一键切换标准 8×8 / Half Chess 4×8 / Chaturaji 四色 / 三人棋三臂 144 格；Half 提供 12 种合法初始底线，支持随机、按布局开局、任意 4×8 FEN 载入；Chaturaji 可随时回到初始局面或载入任意四色 FEN；三人棋按蓝 → 红 → 绿行棋，被将死或逼和的一方整方出局
-- **PGN 导入**：粘贴或拖入 `.pgn` 文件；支持多局文件、`{注释}`、`0-0` 写法、`SetUp` + `FEN` 起始局面，按 FEN 宽度自动识别模式
-- **PGN 导出**：实时预览、复制、下载 `.pgn`、生成可分享的链接；Half 与 Chaturaji 对局自动写入 `Variant` 与 `SetUp` / `FEN`
+- **变种**：一键切换标准 8×8 / Half Chess 4×8 / Chaturaji 四色 / 三人棋三臂 144 格 / 井字棋 3×3；Half 提供 12 种合法初始底线，支持随机、按布局开局、任意 4×8 FEN 载入；Chaturaji 可随时回到初始局面或载入任意四色 FEN；三人棋按蓝 → 红 → 绿行棋，被将死或逼和的一方整方出局
+- **PGN 导入**：粘贴或拖入 `.pgn` 文件；支持多局文件、`{注释}`、`0-0` 写法、`SetUp` + `FEN` 起始局面，按 FEN 宽度自动识别模式；井字棋记法（如 `5246713X`）也会自动识别并切到井字棋模式
+- **PGN 导出**：实时预览、复制、下载 `.pgn`、生成可分享的链接；Half 与 Chaturaji 对局自动写入 `Variant` 与 `SetUp` / `FEN`；井字棋导出为纯记法文本
 - **FEN**：显示当前局面，载入任意 FEN 并从该局面继续走子，解析易位权 / 过路兵 / 回合信息
 - 浅色 / 深色主题，桌面与手机自适应；手机端走子只滚动棋谱列表，不会把整页拽走
 
@@ -97,6 +102,12 @@ bRbNbBbQbKbBbNbRbPbPbPbPbPbPbPbP16/rRrNrBrQrKrBrNrRrPrPrPrPrPrPrPrP16/gRgNgBgQgK
 
 **与造型图的差异**：造型图的 SVG 实际画了 120 个格子（96 个阵地格 + 24 个中央扇形格，每条接缝 8 格），而「每条连廊 4×4」的口径需要 144 格（连廊 3×16 = 48 格），这里按后者补齐：阵地完全照图，连廊比原图厚一档（8 → 16 格），整体轮廓与配色仍照造型图。连廊的 4 排格子就是 120° 扇形弯的 4 圈同心弧，所以折角处是真正的扇形格，而不是拿方格硬拼。
 
+## 井字棋（3×3）
+
+3×3 九格，格号按记法排列：上行 `1 2 3`、中行 `4 5 6`、下行 `7 8 9`。**X 先手**（蓝色兵 `img/3bp.png`）、**O 后手**（红色兵 `img/3rp.png`），点击空格落子，横 / 竖 / 斜先凑三连者胜，九格落满无三连为和棋。
+
+**记法**：依次拼接每手落子的格号，结尾用 `X` / `O` / `=` 表示结果（未结束不写），如 `5246713X` —— 第 7 手 X 落 3，凑成 3-5-7 斜线获胜。导入 / 导出 / 分享链接都用这套记法；导入时自动识别并切到井字棋模式，结果符号与实际局面不符会报错。井字棋没有 FEN，该模式下 FEN 页签与旋转 / 翻转按钮自动隐藏；回放、自动播放、键盘导航与棋类模式一致。
+
 ## 旋转棋盘
 
 控制条上的旋转按钮每次顺时针转 90°，棋盘格与坐标标签一起转，棋子始终保持正立；翻转按钮和快捷键 `F` 仍一次转 180°。旋转只改变观看方向，不改变局面与走子坐标，转满一圈回到初始方向。
@@ -120,6 +131,7 @@ chess2b2t/
 ├─ index.html          俱乐部首页（介绍 / 成员 / SCL / 工具箱入口）
 ├─ toolbox.html        工具箱页（原 index.html 的整体搬迁，DOM id 未变）
 ├─ Hexacontakaiheptaelo.txt  67-elo 积分制度原文
+├─ elo.py              本地命令行工具：管理成员 / 积分 / 对局结算（python elo.py）
 ├─ css/style.css       主题与布局（深色默认，data-theme="light" 为浅色）
 ├─ css/club.css        站点外壳：顶栏、首屏、章节、积分表、称号徽章、页脚
 ├─ js/app.js           棋盘渲染、走子交互、导航、导入导出
@@ -128,6 +140,7 @@ chess2b2t/
 ├─ js/halfchess.js     Half Chess 4×8 规则引擎（与 chess.js 同形接口）
 ├─ js/chaturaji.js     Chaturaji 四色规则引擎（与 chess.js 同形接口）
 ├─ js/threeplayer.js   三人棋三臂 144 格规则引擎（与 chess.js 同形接口）
+├─ js/tictactoe.js     井字棋 3×3 规则引擎与记法解析（与 chess.js 同形接口）
 ├─ vendor/chess.js     棋规引擎（chess.js 0.10.3，MIT）
 ├─ vendor/LICENSE      chess.js 许可证
 └─ img/                标准与 Half 共 12 枚，另有 4 开头的四色棋子图

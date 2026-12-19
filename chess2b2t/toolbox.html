@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>工具箱 · Chess2B2T Club</title>
-<meta name="description" content="Chess2B2T Club 工具箱：标准国际象棋、Half Chess（4×8）、Chaturaji（四色）与 3 Player Chess（三人三臂 144 格风车棋盘），导入导出 PGN，查看编辑 FEN，逐步复盘棋谱。">
+<meta name="description" content="Chess2B2T Club 工具箱：标准国际象棋、Half Chess（4×8）、Chaturaji（四色）、3 Player Chess（三人三臂 144 格风车棋盘）与井字棋（3×3），导入导出 PGN / 井字棋记法，查看编辑 FEN，逐步复盘棋谱。">
 <meta name="theme-color" content="#0e1014">
 <link rel="icon" href="img/wk.png">
 <link rel="stylesheet" href="css/style.css">
@@ -188,13 +188,14 @@
               <h2>规则模式</h2>
               <span class="mode-tag" id="modeTag">8×8</span>
             </div>
-            <div class="seg seg-4" id="variantSwitch" role="group" aria-label="规则模式">
+            <div class="seg seg-5" id="variantSwitch" role="group" aria-label="规则模式">
               <button class="seg-btn is-active" data-variant="standard" type="button">标准 8×8</button>
               <button class="seg-btn" data-variant="half" type="button">Half 4×8</button>
               <button class="seg-btn" data-variant="chaturaji" type="button">Chaturaji</button>
               <button class="seg-btn" data-variant="three" type="button">三人棋</button>
+              <button class="seg-btn" data-variant="ttt" type="button">井字棋</button>
             </div>
-            <p class="hint">切换模式会开始一局新棋；导入含 FEN 或 Variant 标签的棋谱时，会自动识别模式。</p>
+            <p class="hint">切换模式会开始一局新棋；导入含 FEN 或 Variant 标签的棋谱、或井字棋记法（如 5246713X）时，会自动识别模式。</p>
           </div>
 
           <div class="block" id="blockLayouts">
@@ -247,12 +248,22 @@
               <li><b>记录</b> 使用自定义三人 FEN（每格两个字符，如 <code>bK</code>，共 6 段：蓝／红／绿阵地 + 三条连廊），并标记 <code>[Variant "3 Player Chess"]</code>。</li>
             </ul>
           </div>
+          <div class="block" id="rulesTtt" hidden>
+            <div class="block-head"><h2>井字棋规则</h2></div>
+            <ul class="rule-list">
+              <li><b>棋盘</b> 3×3 共九格，格号按记法排列：上行 <code>1 2 3</code>、中行 <code>4 5 6</code>、下行 <code>7 8 9</code>。</li>
+              <li><b>棋子</b> X 为蓝色兵、O 为红色兵；X 先手，双方轮流点击空格落子。</li>
+              <li><b>胜负</b> 横、竖或斜任一连线上先凑齐三枚己方棋子者获胜；九格落满仍无三连则为和棋。</li>
+              <li><b>记法</b> 依次记录每手落子的格号，结尾用 <code>X</code> / <code>O</code> / <code>=</code> 表示结果。如 <code>5246713X</code>：第 7 手 X 落 3，凑成 3-5-7 斜线获胜。</li>
+              <li><b>记录</b> 导入 / 导出均使用该记法；未结束的对局不写结果符号。</li>
+            </ul>
+          </div>
         </section>
         <section class="tab-panel" data-panel="import">
           <div class="dropzone" id="dropzone">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 16v3.5h14V16"/></svg>
             <p>拖入 <b>.pgn</b> 文件，或 <button class="link" id="btnChooseFile" type="button">选择文件</button></p>
-            <small>单局 / 多局 PGN、纯 FEN 局面均可</small>
+            <small>单局 / 多局 PGN、纯 FEN 局面、井字棋记法（如 5246713X）均可</small>
             <input type="file" id="fileInput" accept=".pgn,.txt,text/plain" multiple hidden>
           </div>
 
@@ -287,7 +298,7 @@
             <button class="btn btn-quiet" id="btnCopyFenShort" type="button">复制 FEN</button>
           </div>
 
-          <p class="hint">导出包含全部着法与对局信息；若起始局面不是标准开局，会自动写入 <code>SetUp</code> 与 <code>FEN</code> 标签。Half Chess 对局始终写入初始 FEN 与 <code>Variant</code> 标签。</p>
+          <p class="hint" id="exportHint">导出包含全部着法与对局信息；若起始局面不是标准开局，会自动写入 <code>SetUp</code> 与 <code>FEN</code> 标签。Half Chess 对局始终写入初始 FEN 与 <code>Variant</code> 标签。</p>
         </section>
 
         <!-- FEN -->
@@ -340,6 +351,7 @@
 <script src="js/halfchess.js"></script>
 <script src="js/chaturaji.js"></script>
 <script src="js/threeplayer.js"></script>
+<script src="js/tictactoe.js"></script>
 <script src="js/pgn.js"></script>
 <script src="js/app.js"></script>
 <script src="js/club.js"></script>

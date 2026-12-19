@@ -310,6 +310,9 @@ textarea.code-area {
 .board-col[data-variant="three"] {
   --col-w: min(100%, 660px, calc(100dvh - 210px));
 }
+.board-col[data-variant="ttt"] {
+  --col-w: min(100%, 420px, calc(100dvh - 230px));
+}
 
 /* 座位条 */
 .seat {
@@ -571,6 +574,40 @@ textarea.code-area {
 @keyframes enter {
   from { transform: translateY(-8%) scale(0.96); opacity: 0.7; }
   to { transform: none; opacity: 1; }
+}
+
+/* 井字棋：3×3 棋盘（格号 1..9，X = 蓝兵，O = 红兵） */
+.board-col[data-variant="ttt"] .board-frame { padding: 0; }
+.board-col[data-variant="ttt"] .rank-labels,
+.board-col[data-variant="ttt"] .file-labels { display: none; }
+.board.is-ttt { background: var(--sq-light); }
+.board.is-ttt .sq {
+  background: var(--sq-light);
+  box-shadow: inset 0 0 0 1px rgba(120, 90, 60, 0.45);
+  cursor: pointer;
+}
+.board.is-ttt .sq.has { cursor: default; }
+.board.is-ttt .sq:not(.has):hover::after {
+  box-shadow: inset 0 0 0 2px rgba(224, 178, 92, 0.55);
+}
+.board.is-ttt .sq.win::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(224, 178, 92, 0.45);
+  z-index: 0;
+  pointer-events: none;
+}
+.ttt-num {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  z-index: 1;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(60, 40, 20, 0.5);
+  pointer-events: none;
+  user-select: none;
 }
 
 /* 棋盘坐标 */
@@ -968,6 +1005,7 @@ textarea.code-area {
 }
 .seg-3 { grid-template-columns: repeat(3, 1fr); }
 .seg-4 { grid-template-columns: repeat(4, 1fr); }
+.seg-5 { grid-template-columns: repeat(5, 1fr); }
 .seg-btn {
   padding: 9px 6px;
   border-radius: 8px;
@@ -1114,6 +1152,7 @@ textarea.code-area {
   .board-col { --col-w: min(100%, 560px); }
   .board-col[data-variant="half"] { --col-w: min(100%, 380px); }
   .board-col[data-variant="three"] { --col-w: min(100%, 640px); }
+  .board-col[data-variant="ttt"] { --col-w: min(100%, 420px); }
   .panel {
     position: static;
     max-height: none;
@@ -1123,6 +1162,7 @@ textarea.code-area {
 }
 @media (max-width: 720px) {
   .board-col[data-variant="half"] { --col-w: min(100%, 300px); }
+  .seg-5 { grid-template-columns: repeat(3, 1fr); }
 }
 
 @media (max-width: 720px) {

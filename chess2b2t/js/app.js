@@ -8,10 +8,11 @@
   var HalfCtor = window.HalfChess;
   var ChatCtor = window.Chaturaji;
   var ThreeCtor = window.ThreePlayer;
+  var TttCtor = window.TicTacToe;
   var P = window.ChessPGN;
 
-  if (!ChessCtor || !HalfCtor || !ChatCtor || !ThreeCtor || !P) {
-    document.body.innerHTML = '<p style="padding:40px;font:14px system-ui">棋规引擎加载失败，请确认 vendor/chess.js、js/halfchess.js、js/chaturaji.js 与 js/threeplayer.js 存在。</p>';
+  if (!ChessCtor || !HalfCtor || !ChatCtor || !ThreeCtor || !TttCtor || !P) {
+    document.body.innerHTML = '<p style="padding:40px;font:14px system-ui">棋规引擎加载失败，请确认 vendor/chess.js、js/halfchess.js、js/chaturaji.js、js/threeplayer.js 与 js/tictactoe.js 存在。</p>';
     return;
   }
 
@@ -42,6 +43,21 @@
     '8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7',
     '14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0'
   ].join('\n');
+
+  var TTT_SAMPLE = '5246713X';
+
+  var RESULT_OPTIONS_CHESS = [
+    ['*', '未结束 *'],
+    ['1-0', '白胜 1-0'],
+    ['0-1', '黑胜 0-1'],
+    ['1/2-1/2', '和棋 ½-½']
+  ];
+  var RESULT_OPTIONS_TTT = [
+    ['*', '未结束 *'],
+    ['X', 'X 胜 X'],
+    ['O', 'O 胜 O'],
+    ['=', '和棋 =']
+  ];
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -152,6 +168,10 @@
     el.rulesHalf = $('rulesHalf');
     el.rulesChaturaji = $('rulesChaturaji');
     el.rulesThree = $('rulesThree');
+    el.rulesTtt = $('rulesTtt');
+    el.exportHint = $('exportHint');
+    el.importPlaceholderDefault = el.importArea ? el.importArea.placeholder : '';
+    el.exportHintDefault = el.exportHint ? el.exportHint.innerHTML.trim() : '';
   }
 
   function emptyHeaders() {
@@ -195,6 +215,8 @@
   }
 
   function makeEngine(fen) {
+    // 井字棋没有 FEN：viewer() 以空串调用；PGN 解析传入真实 FEN 时仍走棋类引擎
+    if (S.variant === 'ttt' && !fen) return new TttCtor();
     if (isThreeFen(fen)) return new ThreeCtor(fen);
     if (isChaturajiFen(fen)) return new ChatCtor(fen);
     return isHalfFen(fen) ? new HalfCtor(fen) : new ChessCtor(fen);
@@ -297,7 +319,7 @@
     renderStatus(chess);
     renderMoves();
     renderHeaders();
-    renderFen(chess);
+    if (S.variant !== 'ttt') renderFen(chess);
     renderPgn();
     renderNav();
     animateNext = false;
@@ -347,7 +369,9 @@
 
   function renderBoard(chess) {
     el.board.classList.toggle('is-three', S.variant === 'three');
+    el.board.classList.toggle('is-ttt', S.variant === 'ttt');
     if (S.variant === 'three') { renderThreeBoard(chess); return; }
+    if (S.variant === 'ttt') { renderTttBoard(chess); return; }
     var turn = chess.turn();
     var cols = files();
     var inCheck = chess.in_check && chess.in_check();
@@ -405,6 +429,40 @@
 
     el.fileLabels.innerHTML = view.bottom.map(function (f) { return '<span>' + f + '</span>'; }).join('');
     el.rankLabels.innerHTML = view.left.map(function (r) { return '<span>' + r + '</span>'; }).join('');
+  }
+
+  /* ------------------------------------------------------------------------
+     井字棋：3×3 棋盘（格号 1..9，X = 3bp.png，O = 3rp.png）
+     ------------------------------------------------------------------------ */
+  function renderTttBoard(chess) {
+    var cells = chess.cells();
+    var last = S.cursor > 0 ? S.plies[S.cursor - 1] : null;
+    var winLine = chess.winLine();
+
+    el.board.style.gridTemplateColumns = 'repeat(3, 1fr)';
+    el.board.style.gridTemplateRows = 'repeat(3, 1fr)';
+    el.board.style.aspectRatio = '1 / 1';
+
+    var html = '';
+    for (var i = 0; i < 9; i++) {
+      var n = i + 1;
+      var v = cells[i];
+      var cls = ['sq', 'ttt-sq'];
+      if (v) cls.push('has');
+      if (last && last.to === String(n)) cls.push('last');
+      if (winLine && winLine.indexOf(n) !== -1) cls.push('win');
+      if (animateNext && last && last.to === String(n)) cls.push('enter');
+
+      var inner = '<span class="ttt-num">' + n + '</span>';
+      if (v) {
+        inner += '<img class="piece" src="img/3' + (v === 'x' ? 'b' : 'r') + 'p.png" alt="' +
+          v.toUpperCase() + '" draggable="false">';
+      }
+      html += '<div class="' + cls.join(' ') + '" data-sq="' + n + '">' + inner + '</div>';
+    }
+    el.board.innerHTML = html;
+    el.fileLabels.innerHTML = '';
+    el.rankLabels.innerHTML = '';
   }
 
   /* ------------------------------------------------------------------------
@@ -555,6 +613,22 @@
   }
 
   function renderSeats(chess) {
+    if (S.variant === 'ttt') {
+      if (el.chSeats) el.chSeats.hidden = true;
+      el.seatTop.hidden = false;
+      el.seatBottom.hidden = false;
+      el.nameTop.textContent = S.headers.Black || 'O 方';
+      el.nameBottom.textContent = S.headers.White || 'X 方';
+      el.seatTop.classList.remove('is-white');
+      el.seatBottom.classList.add('is-white');
+      el.subTop.textContent = S.headers.Black ? 'O 方 · 后手' : '后手';
+      el.subBottom.textContent = S.headers.White ? 'X 方 · 先手' : '先手';
+      var tttTurn = chess.turn();
+      el.dotTop.classList.toggle('is-active', tttTurn === 'o');
+      el.dotBottom.classList.toggle('is-active', tttTurn === 'x');
+      return;
+    }
+
     var multi = S.variant === 'chaturaji' || S.variant === 'three';
     if (el.chSeats) el.chSeats.hidden = !multi;
     el.seatTop.hidden = multi;
@@ -619,6 +693,24 @@
     var main = '';
     var sub = '';
     var over = false;
+
+    if (S.variant === 'ttt') {
+      if (chess.game_over()) {
+        main = chess.winner() ? chess.winner() + ' 获胜' : '和棋';
+        sub = '井字棋 · 共 ' + S.plies.length + ' 手 · 结果 ' + (S.headers.Result || '*');
+        over = true;
+      } else {
+        main = '轮到 ' + chess.turn().toUpperCase();
+        sub = '井字棋 · 第 ' + (S.cursor + 1) + ' 手';
+      }
+      if (S.cursor < S.plies.length) {
+        sub = '回放 第 ' + S.cursor + ' / ' + S.plies.length + ' 手 · ' + sub;
+      }
+      el.statusMain.textContent = main;
+      el.statusSub.textContent = sub;
+      el.status.classList.toggle('is-over', over);
+      return;
+    }
 
     if (S.variant === 'three') {
       var alive3 = chess.alive ? chess.alive() : [];
@@ -708,13 +800,21 @@
 
   function renderMoves() {
     var count = S.plies.length;
-    el.moveCount.textContent = count ? count + ' 着' : '0 着';
+    var unit = S.variant === 'ttt' ? ' 手' : ' 着';
+    el.moveCount.textContent = count ? count + unit : '0' + unit;
     el.movesList.classList.toggle('is-four', S.variant === 'chaturaji');
     el.movesList.classList.toggle('is-three', S.variant === 'three');
 
     if (!count) {
-      el.movesList.innerHTML = '<p class="empty">棋盘上走子，或从「导入」粘贴 PGN。</p>';
+      el.movesList.innerHTML = '<p class="empty">' + (S.variant === 'ttt'
+        ? '点击棋盘落子，或从「导入」粘贴记法（如 5246713X）。'
+        : '棋盘上走子，或从「导入」粘贴 PGN。') + '</p>';
       el.moveComment.hidden = true;
+      return;
+    }
+
+    if (S.variant === 'ttt') {
+      renderTttMoves();
       return;
     }
 
@@ -819,6 +919,28 @@
     }
   }
 
+  function renderTttMoves() {
+    var html = '';
+    for (var i = 0; i < S.plies.length; i += 2) {
+      html += '<div class="move-row"><span class="num">' + (i / 2 + 1) + '.</span>' +
+        tttCell(i) + tttCell(i + 1) + '</div>';
+    }
+    el.movesList.innerHTML = html;
+
+    var current = el.movesList.querySelector('.mv.is-current');
+    if (current && S.cursor !== lastCursorRendered) scrollMovesTo(current);
+
+    el.moveComment.textContent = '记法：' + TttCtor.stringify(S.plies, S.headers.Result);
+    el.moveComment.hidden = false;
+
+    function tttCell(idx) {
+      if (idx >= S.plies.length) return '<span class="mv is-blank"></span>';
+      var cls = 'mv' + (idx === S.cursor - 1 ? ' is-current' : '');
+      return '<button type="button" class="' + cls + '" data-ply="' + idx + '">' +
+        escapeHtml(S.plies[idx].san) + '</button>';
+    }
+  }
+
   function scrollMovesTo(node) {
     var box = el.movesList;
     var nb = node.getBoundingClientRect();
@@ -890,6 +1012,7 @@
   }
 
   function currentPgn() {
+    if (S.variant === 'ttt') return TttCtor.stringify(S.plies, S.headers.Result);
     var headers = Object.assign({}, S.headers);
     if (S.variant === 'half') headers.Variant = 'Half Chess';
     else if (S.variant === 'chaturaji') headers.Variant = 'Chaturaji';
@@ -1005,6 +1128,49 @@
     if (branched) toast('已从第 ' + S.cursor + ' 着另起分支');
   }
 
+  /* 井字棋落子：点击空格即落，X / O 交替 */
+  function tttPlace(sq) {
+    var chess = viewer();
+    if (chess.game_over()) { toast('对局已结束'); return; }
+    if (chess.cells()[parseInt(sq, 10) - 1]) { toast('该格已有棋子'); return; }
+
+    var branched = S.cursor < S.plies.length;
+    S.plies = S.plies.slice(0, S.cursor);
+    var color = chess.turn();
+    var move = chess.move(sq);
+    if (!move) { toast('该落子不合法'); render(); return; }
+
+    S.plies.push({
+      san: move.san,
+      from: null,
+      to: move.to,
+      flags: 'n',
+      promotion: null,
+      color: color,
+      no: Math.floor(S.plies.length / 2) + 1,
+      comment: ''
+    });
+    S.cursor = S.plies.length;
+    S.selected = null;
+    S.targets = [];
+    invalidate();
+
+    if (chess.game_over()) {
+      S.headers.Result = chess.winner() || '=';
+      S.resultAuto = true;
+    } else if (S.resultAuto) {
+      S.headers.Result = '*';
+      S.resultAuto = false;
+    }
+
+    stopPlay();
+    animateNext = true;
+    render();
+
+    if (chess.game_over()) toast(chess.winner() ? chess.winner() + ' 获胜' : '和棋');
+    if (branched) toast('已从第 ' + S.cursor + ' 手另起分支');
+  }
+
   function openPromo(from, to, color, types) {
     S.promo = { from: from, to: to };
     var allowed = types && types.length ? types : ['q', 'r', 'b', 'n'];
@@ -1074,6 +1240,18 @@
      ------------------------------------------------------------------------ */
   function runImport(text, opts) {
     opts = opts || {};
+
+    // 井字棋记法（如 5246713X）优先识别，自动切换到井字棋模式
+    var ttt = TttCtor.parse(text);
+    if (ttt) {
+      if (ttt.error) {
+        if (!opts.silent) feedback(ttt.error, false);
+        return false;
+      }
+      applyTttGame(ttt, opts);
+      return true;
+    }
+
     var res = P.parse(text, makeEngine);
 
     if (res.fen) {
@@ -1143,6 +1321,43 @@
       } else {
         feedback('导入完成：' + (S.headers.White || '白方') + ' 对 ' + (S.headers.Black || '黑方') + '，共 ' + S.plies.length + ' 着', true);
       }
+    }
+  }
+
+  function applyTttGame(parsed, opts) {
+    opts = opts || {};
+    S.variant = 'ttt';
+    S.startFen = '';
+    S.headers = emptyHeaders();
+    S.headers.Event = '井字棋对局';
+    S.headers.Result = parsed.result || '*';
+    S.plies = parsed.moves.map(function (m, i) {
+      return {
+        san: m.san,
+        from: null,
+        to: m.to,
+        flags: 'n',
+        promotion: null,
+        color: m.color,
+        no: Math.floor(i / 2) + 1,
+        comment: ''
+      };
+    });
+    S.cursor = S.plies.length;
+    S.selected = null;
+    S.targets = [];
+    S.resultAuto = !!parsed.result;
+    S.fileNameDirty = false;
+    closePromo();
+    invalidate();
+    animateNext = true;
+    applyVariantChrome();
+    render();
+
+    if (!opts.silent) {
+      feedback('导入完成：井字棋 ' + S.plies.length + ' 手' +
+        (parsed.result ? '，结果 ' + parsed.result : ''), true);
+      switchTab('moves');
     }
   }
 
@@ -1224,17 +1439,20 @@
     startFresh(S.variant);
     toast(S.variant === 'half' ? '已开始 Half Chess 新对局' :
       S.variant === 'chaturaji' ? '已开始 Chaturaji 新对局' :
-      S.variant === 'three' ? '已开始 3 Player Chess 新对局' : '已开始新对局');
+      S.variant === 'three' ? '已开始 3 Player Chess 新对局' :
+      S.variant === 'ttt' ? '已开始井字棋新对局' : '已开始新对局');
   }
 
   function startFresh(variant) {
     stopPlay();
     S.variant = variant === 'half' ? 'half' :
       variant === 'chaturaji' ? 'chaturaji' :
-      variant === 'three' ? 'three' : 'standard';
+      variant === 'three' ? 'three' :
+      variant === 'ttt' ? 'ttt' : 'standard';
     S.startFen = S.variant === 'half' ? HalfCtor.fenForLayout(S.halfLayout) :
       S.variant === 'chaturaji' ? CHJ_FEN :
-      S.variant === 'three' ? THREE_FEN : START_FEN;
+      S.variant === 'three' ? THREE_FEN :
+      S.variant === 'ttt' ? '' : START_FEN;
     S.plies = [];
     S.cursor = 0;
     S.headers = emptyHeaders();
@@ -1247,6 +1465,8 @@
     } else if (S.variant === 'three') {
       S.headers.Event = '3 Player Chess 对局';
       S.headers.Variant = '3 Player Chess';
+    } else if (S.variant === 'ttt') {
+      S.headers.Event = '井字棋对局';
     }
     S.resultAuto = false;
     S.selected = null;
@@ -1261,7 +1481,7 @@
 
   function switchVariant(variant) {
     if (variant !== 'standard' && variant !== 'half' &&
-      variant !== 'chaturaji' && variant !== 'three') return;
+      variant !== 'chaturaji' && variant !== 'three' && variant !== 'ttt') return;
     if (variant === S.variant) {
       applyVariantChrome();
       return;
@@ -1274,7 +1494,8 @@
     startFresh(variant);
     toast(variant === 'half' ? '已切换到 Half Chess（4×8）' :
       variant === 'chaturaji' ? '已切换到 Chaturaji（四色）' :
-      variant === 'three' ? '已切换到 3 Player Chess（三人 · 三臂 144 格）' : '已切换到标准国际象棋（8×8）');
+      variant === 'three' ? '已切换到 3 Player Chess（三人 · 三臂 144 格）' :
+      variant === 'ttt' ? '已切换到井字棋（3×3）' : '已切换到标准国际象棋（8×8）');
   }
 
   function startFromLayout(code) {
@@ -1352,20 +1573,22 @@
     var half = S.variant === 'half';
     var chj = S.variant === 'chaturaji';
     var three = S.variant === 'three';
+    var ttt = S.variant === 'ttt';
     if (el.page) {
       el.page.classList.toggle('is-half', half);
       el.page.classList.toggle('is-chaturaji', chj);
       el.page.classList.toggle('is-three', three);
+      el.page.classList.toggle('is-ttt', ttt);
     }
     if (el.boardCol) el.boardCol.dataset.variant = S.variant;
     if (el.engineBadge) {
       el.engineBadge.textContent = chj ? '离线 · 四色' : three ? '离线 · 三人' :
-        half ? '离线 · 4×8' : '离线 · 8×8';
+        half ? '离线 · 4×8' : ttt ? '离线 · 井字棋' : '离线 · 8×8';
     }
     if (el.modeTag) el.modeTag.textContent = chj ? 'Chaturaji' : three ? '3 Player' :
-      half ? 'Half · 4×8' : '8×8';
+      half ? 'Half · 4×8' : ttt ? '井字棋 · 3×3' : '8×8';
     if (el.modeTagMoves) el.modeTagMoves.textContent = chj ? '四色' : three ? '三人' :
-      half ? '4×8' : '8×8';
+      half ? '4×8' : ttt ? '井字棋' : '8×8';
     if (el.variantSwitch) {
       el.variantSwitch.querySelectorAll('[data-variant]').forEach(function (btn) {
         var active = btn.dataset.variant === S.variant;
@@ -1388,6 +1611,49 @@
     if (el.rulesHalf) el.rulesHalf.hidden = !half;
     if (el.rulesChaturaji) el.rulesChaturaji.hidden = !chj;
     if (el.rulesThree) el.rulesThree.hidden = !three;
+    if (el.rulesTtt) el.rulesTtt.hidden = !ttt;
+
+    // 井字棋没有 FEN / 旋转 / 翻转：隐藏棋类专属控件
+    var fenTab = document.querySelector('.tab[data-tab="fen"]');
+    if (fenTab) {
+      fenTab.hidden = ttt;
+      if (ttt && fenTab.classList.contains('is-active')) switchTab('moves');
+    }
+    if (el.btnRotate) el.btnRotate.hidden = ttt;
+    var btnFlip = $('btnFlip');
+    if (btnFlip) btnFlip.hidden = ttt;
+    var btnCopyFenShort = $('btnCopyFenShort');
+    if (btnCopyFenShort) btnCopyFenShort.hidden = ttt;
+
+    // 结果下拉与玩家标签按模式切换
+    if (el.fResult) {
+      var opts = ttt ? RESULT_OPTIONS_TTT : RESULT_OPTIONS_CHESS;
+      var want = opts.map(function (o) { return o[0]; }).join('|');
+      if (el.fResult.dataset.opts !== want) {
+        el.fResult.innerHTML = opts.map(function (o) {
+          return '<option value="' + o[0] + '">' + o[1] + '</option>';
+        }).join('');
+        el.fResult.dataset.opts = want;
+      }
+    }
+    if (el.fWhite && el.fWhite.previousElementSibling) {
+      el.fWhite.previousElementSibling.textContent = ttt ? 'X 方' : '白方';
+      el.fWhite.placeholder = ttt ? 'X' : 'White';
+    }
+    if (el.fBlack && el.fBlack.previousElementSibling) {
+      el.fBlack.previousElementSibling.textContent = ttt ? 'O 方' : '黑方';
+      el.fBlack.placeholder = ttt ? 'O' : 'Black';
+    }
+    if (el.importArea) {
+      el.importArea.placeholder = ttt
+        ? '在此粘贴井字棋记法，例如：\n\n5246713X\n\n格号 1–9 依次记录落子（X 先 O 后），结尾 X / O / = 表示结果。也支持 PGN / FEN。'
+        : el.importPlaceholderDefault;
+    }
+    if (el.exportHint) {
+      el.exportHint.innerHTML = ttt
+        ? '导出为井字棋记法：格号 1–9 依次记录落子（X 先 O 后），结尾 <code>X</code> / <code>O</code> / <code>=</code> 表示结果，如 <code>5246713X</code>。'
+        : el.exportHintDefault;
+    }
     renderLayouts();
   }
 
@@ -1398,8 +1664,9 @@
   }
 
   function defaultFileName() {
-    var white = (S.headers.White || 'white').replace(/\s+/g, '_');
-    var black = (S.headers.Black || 'black').replace(/\s+/g, '_');
+    var ttt = S.variant === 'ttt';
+    var white = (S.headers.White || (ttt ? 'X' : 'white')).replace(/\s+/g, '_');
+    var black = (S.headers.Black || (ttt ? 'O' : 'black')).replace(/\s+/g, '_');
     var date = (S.headers.Date || '').replace(/\?/g, '').replace(/\./g, '-').replace(/-+$/, '');
     var name = white + '_vs_' + black + (date ? '_' + date : '');
     return safeFileName(name) + '.pgn';
@@ -1413,7 +1680,9 @@
     var pgn = currentPgn();
     var name = safeFileName(el.fFileName.value || defaultFileName());
     if (!/\.pgn$/i.test(name)) name += '.pgn';
-    var blob = new Blob([pgn], { type: 'application/x-chess-pgn;charset=utf-8' });
+    var blob = new Blob([pgn], {
+      type: S.variant === 'ttt' ? 'text/plain;charset=utf-8' : 'application/x-chess-pgn;charset=utf-8'
+    });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
@@ -1484,6 +1753,9 @@
       // 棋盘上的指针操作全部接管，避免手机端点击/拖动后触发页面滚动或聚焦跳动
       e.preventDefault();
       var sq = sqEl.dataset.sq;
+
+      if (S.variant === 'ttt') { tttPlace(sq); return; }
+
       var chess = viewer();
       var piece = chess.get(sq);
 
@@ -1700,6 +1972,11 @@
         toast('已按三人棋初始局面开局');
         return;
       }
+      if (S.variant === 'ttt') {
+        el.importArea.value = TTT_SAMPLE;
+        runImport(TTT_SAMPLE, {});
+        return;
+      }
       el.importArea.value = SAMPLE_PGN;
       runImport(SAMPLE_PGN, {});
     });
@@ -1865,8 +2142,10 @@
         if (S.promo) { closePromo(); render(); }
         else if (S.selected) { S.selected = null; S.targets = []; render(); }
       } else if (e.key === 'f' || e.key === 'F') {
-        S.rotation = (S.rotation + 180) % 360;
-        render();
+        if (S.variant !== 'ttt') {
+          S.rotation = (S.rotation + 180) % 360;
+          render();
+        }
       }
     });
   }

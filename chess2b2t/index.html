@@ -70,7 +70,7 @@
       <ul class="hero-facts">
         <li><strong>hexacontakaiheptaelo</strong><span>成员积分 · 67-elo</span></li>
         <li><strong>SCL</strong><span>Six-seven Chess League</span></li>
-        <li><strong>4</strong><span>工具箱棋种</span></li>
+        <li><strong>5</strong><span>工具箱棋种</span></li>
       </ul>
     </div>
 
@@ -135,8 +135,8 @@
     </div>
 
     <p class="table-note">
-      最近结算：YYC 两胜 GYC（+32 / −32、+32 / −32），LHQ 胜 GYC（±0），YYS 胜 YYC（±0）。
-      变动列为本轮累计；两场 +0 是四舍五入的结果，见下方公式。
+      最近结算：DCX 胜 YYS（YYS −32 / DCX +64）。
+      变动列为累计变动；每场按 67-elo 公式四舍五入取整，算法见下方公式。
     </p>
 
     <!-- 67-elo 制度全文 -->
@@ -202,22 +202,24 @@
             <tr><th>玩家当前积分</th><th>K 值</th><th>特点</th></tr>
           </thead>
           <tbody>
-            <tr><td>&lt;1200 分</td><td class="num">32</td><td>新手档位，积分变动幅度大，快速匹配真实水平</td></tr>
-            <tr><td>1200–1399 分</td><td class="num">24</td><td>进阶档位，积分波动适中，稳步提升实力</td></tr>
-            <tr><td>≥1400 分</td><td class="num">16</td><td>高手档位，积分变动小，排名含金量高</td></tr>
+            <tr><td>0–300 分</td><td class="num">64</td><td>新手档位，积分变动幅度最大，快速匹配真实水平</td></tr>
+            <tr><td>301–600 分</td><td class="num">48</td><td>成长档位，积分变动幅度较大，涨分快</td></tr>
+            <tr><td>601–900 分</td><td class="num">32</td><td>中坚档位，积分波动适中</td></tr>
+            <tr><td>901–1199 分</td><td class="num">24</td><td>进阶档位，积分波动适中，稳步提升实力</td></tr>
+            <tr><td>≥1200 分</td><td class="num">16</td><td>高手档位，积分变动小，排名含金量高</td></tr>
           </tbody>
         </table>
 
         <h5>计算示例</h5>
         <p class="rule-para">
-          玩家 A 积分 1050（K=32），玩家 B 积分 1150（K=32），最终玩家 A 爆冷获胜。
+          玩家 A 积分 1050（K=24），玩家 B 积分 1150（K=24），最终玩家 A 爆冷获胜。
         </p>
         <ol class="rule-list">
           <li>玩家 A 预期胜率：E<sub>A</sub> = 1 / (1 + 10<sup>(1150−1050)/200</sup>) ≈ 0.24</li>
-          <li>玩家 A 积分变化：ΔR<sub>A</sub> = 32 × (1 − 0.24) ≈ <b>+24</b></li>
-          <li>玩家 B 积分变化：ΔR<sub>B</sub> = 32 × (0 − 0.76) ≈ <b>−24</b></li>
+          <li>玩家 A 积分变化：ΔR<sub>A</sub> = 24 × (1 − 0.24) ≈ <b>+18</b></li>
+          <li>玩家 B 积分变化：ΔR<sub>B</sub> = 24 × (0 − 0.76) ≈ <b>−18</b></li>
         </ol>
-        <p class="rule-para">对局后积分：A = 1074 分，B = 1126 分。</p>
+        <p class="rule-para">对局后积分：A = 1068 分，B = 1132 分。</p>
 
         <h5>简化计算方式</h5>
         <p class="rule-para">无需手动计算，可用 Excel 公式一键结算：</p>
@@ -304,7 +306,7 @@
       <p class="kicker">04 · Toolbox</p>
       <h2>工具箱</h2>
       <p class="section-note">
-        原来的棋类工具箱整体保留：四种规则模式、PGN 导入导出、FEN 读写与逐步复盘，全部离线运行。
+        原来的棋类工具箱整体保留：五种规则模式、PGN / 井字棋记法导入导出、FEN 读写与逐步复盘，全部离线运行。
       </p>
     </div>
     <div class="tool-grid">
@@ -334,6 +336,13 @@
         <div>
           <h3>三人棋</h3>
           <p>三臂 144 格风车棋盘，12×4 通道内照原规则行走。</p>
+        </div>
+      </a>
+      <a class="tool-card" href="toolbox.html">
+        <img src="img/3bp.png" alt="">
+        <div>
+          <h3>井字棋</h3>
+          <p>3×3 落子对战，X 先 O 后，记法如 5246713X。</p>
         </div>
       </a>
     </div>
