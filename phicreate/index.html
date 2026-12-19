@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Saira:wght@100..900&display=swap"
+      rel="stylesheet"
+    />
+    <title>PhiCreate</title>
+    <style>
+      #boot-error {
+        box-sizing: border-box;
+        min-height: 100vh;
+        margin: 0;
+        padding: 48px 24px;
+        color: #e8eaf0;
+        background: #0e0f13;
+        font: 15px/1.7 "Segoe UI", "Microsoft YaHei", sans-serif;
+      }
+      #boot-error .card {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 28px 30px;
+        border: 1px solid #2a2d38;
+        border-radius: 16px;
+        background: #15171e;
+      }
+      #boot-error h1 {
+        margin: 0 0 14px;
+        font-size: 24px;
+      }
+      #boot-error p {
+        margin: 10px 0;
+        color: #b8bdcc;
+      }
+      #boot-error code,
+      #boot-error pre {
+        border-radius: 8px;
+        background: #0b0c10;
+        color: #8ee6d1;
+      }
+      #boot-error code {
+        padding: 2px 7px;
+      }
+      #boot-error pre {
+        overflow: auto;
+        padding: 12px 14px;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-UjJbZDTc.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-05KWAxe6.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      (function () {
+        var root = document.getElementById('root');
+
+        function escapeHtml(value) {
+          return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function showBootError(detail) {
+          if (!root || root.childElementCount > 0 || root.dataset.bootError === '1') return;
+          root.dataset.bootError = '1';
+
+          var isFile = location.protocol === 'file:';
+          var reason = isFile
+            ? '不能直接双击 index.html 打开：浏览器会以 file:// 安全策略阻止 ES 模块、着色器和音频等资源加载，因此页面会保持黑屏。'
+            : '静态资源加载失败，通常是 assets 目录不完整、部署子路径不正确，或浏览器缓存了旧版本文件。';
+          var command = isFile
+            ? '请在 phicreate/app 目录运行 npm run preview，然后访问终端输出的 http://127.0.0.1:4173/ 地址。'
+            : '请确认站点通过 HTTP 服务访问，并检查 assets 目录是否已完整发布。';
+
+          root.innerHTML =
+            '<main id="boot-error"><div class="card">' +
+            '<h1>PhiCreate 未能启动</h1>' +
+            '<p>' + reason + '</p>' +
+            '<p>' + command + '</p>' +
+            (detail ? '<pre>' + escapeHtml(detail) + '</pre>' : '') +
+            '</div></main>';
+        }
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event.target;
+            if (target && target !== window && target.tagName === 'SCRIPT') {
+              var url = target.src || '';
+              window.setTimeout(function () {
+                showBootError('JavaScript 模块加载失败：' + url);
+              }, 0);
+            } else if (location.protocol === 'file:') {
+              showBootError(event.message || '本地文件协议无法加载应用模块。');
+            }
+          },
+          true,
+        );
+
+        window.setTimeout(function () {
+          if (root && root.childElementCount === 0) {
+            showBootError('启动超时。若通过 HTTP 访问仍出现此提示，请查看浏览器控制台中的具体错误。');
+          }
+        }, 5000);
+      })();
+    </script>
+  </body>
+</html>
