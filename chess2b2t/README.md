@@ -20,6 +20,8 @@
 
 `Hexacontakaiheptaelo.txt` 的制度已整篇渲染进首页 `#members` 下方（`.rules-doc`，五章：原则 / 初始与定级 / 计算公式与示例 / 对局规范与登记 / 称号表），改规则时两处一起改。
 
+- **对局积分预览**：第 3 章「对局积分预览」可模拟任意两人在 A 胜 / 和棋 / B 胜后的预期胜率、Δ 分、赛后积分与称号升降。下拉选成员自动带入当前积分（默认选中积分最接近的一对），积分框也可手动改成任意非负整数；纯前端实时计算（`js/club.js` 的 `eloDeltas()`，分母 200、各自按赛前分取 K、0.5 远离零取整，口径与 `elo.py` 一致），**不会写入 `MEMBERS`**；同人、空值、非法输入有内联提示，正式结算仍用 `python elo.py`。
+
 ## 工具箱功能
 
 - **棋盘**：点击或拖拽走子，合法着法提示、升变选择、将军高亮、上一步标记
@@ -133,9 +135,9 @@ chess2b2t/
 ├─ Hexacontakaiheptaelo.txt  67-elo 积分制度原文
 ├─ elo.py              本地命令行工具：管理成员 / 积分 / 对局结算（python elo.py）
 ├─ css/style.css       主题与布局（深色默认，data-theme="light" 为浅色）
-├─ css/club.css        站点外壳：顶栏、首屏、章节、积分表、称号徽章、页脚
+├─ css/club.css        站点外壳：顶栏、首屏、章节、积分表、称号徽章、积分预览器、页脚
 ├─ js/app.js           棋盘渲染、走子交互、导航、导入导出
-├─ js/club.js          俱乐部页脚本：移动端导航、主题开关、成员表渲染
+├─ js/club.js          俱乐部页脚本：移动端导航、主题开关、成员表渲染、对局积分预览
 ├─ js/pgn.js           PGN / FEN 解析与生成
 ├─ js/halfchess.js     Half Chess 4×8 规则引擎（与 chess.js 同形接口）
 ├─ js/chaturaji.js     Chaturaji 四色规则引擎（与 chess.js 同形接口）

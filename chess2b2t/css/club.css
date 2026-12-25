@@ -655,3 +655,188 @@ body.toolbox .board-col[data-variant="three"] { --col-w: min(100%, 660px, calc(1
   .hero-facts { gap: 18px; }
   .hero-facts li { flex: 1 1 40%; }
 }
+
+/* --------------------------------------------------------------------------
+   对局积分预览（第 3 章内的模拟计算器，纯前端、不写入）
+   -------------------------------------------------------------------------- */
+.elo-sim {
+  margin: 14px 0 10px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--panel), rgba(255, 255, 255, 0.015));
+}
+
+.sim-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.sim-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+.sim-field { display: flex; flex-direction: column; gap: 6px; }
+.sim-field > span {
+  font-size: 11.5px;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+}
+
+.elo-sim select,
+.elo-sim input {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 13.5px;
+}
+.elo-sim input { font-family: var(--mono); }
+.elo-sim select:focus,
+.elo-sim input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.sim-meta {
+  margin: 0;
+  min-height: 16px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.sim-meta.is-error { font-family: inherit; color: var(--danger); }
+
+.sim-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 25px;
+}
+.sim-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+}
+.sim-switch button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+.sim-switch button:hover { color: var(--text); }
+.sim-switch button.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.sim-vs {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 2px;
+  color: var(--muted);
+}
+
+.sim-out { margin-top: 16px; }
+.sim-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.sim-card {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+.sim-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sim-who { font-size: 13.5px; font-weight: 600; }
+.sim-tiers { display: inline-flex; align-items: center; gap: 6px; }
+.sim-tier-arrow { color: var(--muted); font-size: 12px; }
+
+.sim-delta {
+  margin: 8px 0 2px;
+  font-family: var(--mono);
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.sim-card.up .sim-delta { color: #58b98a; }
+.sim-card.down .sim-delta { color: var(--danger); }
+.sim-card.flat .sim-delta { color: var(--muted); }
+[data-theme="light"] .sim-card.up .sim-delta { color: #1f7a5c; }
+
+.sim-line {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.sim-line .sim-arrow { margin: 0 7px; color: var(--muted); }
+.sim-sub {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.sim-msg {
+  padding: 13px 15px;
+  border: 1px dashed var(--line);
+  border-radius: 11px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.sim-msg.is-warn {
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.sim-note {
+  margin: 14px 2px 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+.sim-note b { color: var(--text); font-weight: 600; }
+.sim-note code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  color: var(--accent);
+}
+
+@media (max-width: 760px) {
+  .elo-sim { padding: 15px; }
+  .sim-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .sim-center { padding-top: 0; }
+  .sim-switch { width: 100%; }
+  .sim-switch button { flex: 1 1 0; padding: 9px 8px; }
+  .sim-vs { display: none; }
+  .sim-cards { grid-template-columns: minmax(0, 1fr); }
+}

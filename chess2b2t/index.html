@@ -135,7 +135,7 @@
     </div>
 
     <p class="table-note">
-      最近结算：DCX 胜 YYS（YYS −32 / DCX +64）。
+      最近结算：YYC 胜 GYC（YYC +46 / GYC −31）。
       变动列为累计变动；每场按 67-elo 公式四舍五入取整，算法见下方公式。
     </p>
 
@@ -220,6 +220,52 @@
           <li>玩家 B 积分变化：ΔR<sub>B</sub> = 24 × (0 − 0.76) ≈ <b>−18</b></li>
         </ol>
         <p class="rule-para">对局后积分：A = 1068 分，B = 1132 分。</p>
+
+        <h5>对局积分预览</h5>
+        <div class="elo-sim" id="eloSim">
+          <div class="sim-grid">
+            <div class="sim-side">
+              <label class="sim-field">
+                <span>玩家 A</span>
+                <select id="simMemberA" aria-label="选择玩家 A"></select>
+              </label>
+              <label class="sim-field">
+                <span>赛前积分</span>
+                <input id="simRatingA" type="text" inputmode="numeric" autocomplete="off" placeholder="如 1050" aria-label="玩家 A 赛前积分">
+              </label>
+              <p class="sim-meta" id="simMetaA">—</p>
+            </div>
+
+            <div class="sim-center">
+              <div class="sim-switch" role="group" aria-label="选择对局结果">
+                <button type="button" data-result="a" class="is-active">A 胜</button>
+                <button type="button" data-result="draw">和棋</button>
+                <button type="button" data-result="b">B 胜</button>
+              </div>
+              <span class="sim-vs">VS</span>
+            </div>
+
+            <div class="sim-side">
+              <label class="sim-field">
+                <span>玩家 B</span>
+                <select id="simMemberB" aria-label="选择玩家 B"></select>
+              </label>
+              <label class="sim-field">
+                <span>赛前积分</span>
+                <input id="simRatingB" type="text" inputmode="numeric" autocomplete="off" placeholder="如 1150" aria-label="玩家 B 赛前积分">
+              </label>
+              <p class="sim-meta" id="simMetaB">—</p>
+            </div>
+          </div>
+
+          <div class="sim-out" id="simOut" aria-live="polite"></div>
+
+          <p class="sim-note">
+            仅模拟计算，<b>不会写入或修改</b>成员积分；确认结算请由积分管理员用
+            <code>elo.py</code> 录入。K 按双方各自赛前积分取档，每方 Δ 独立四舍五入取整，
+            因此双方增减未必完全抵消。
+          </p>
+        </div>
 
         <h5>简化计算方式</h5>
         <p class="rule-para">无需手动计算，可用 Excel 公式一键结算：</p>
